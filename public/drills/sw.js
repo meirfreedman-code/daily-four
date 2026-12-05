@@ -1,7 +1,7 @@
 // עבודה בלי אינטרנט: כל קבצי האפליקציה נשמרים בטלפון בפתיחה הראשונה.
 // מגישים מהמטמון מיד, ובמקביל מעדכנים מהרשת לפעם הבאה.
 // להעלות את VERSION בכל שינוי ברשימת הקבצים.
-const VERSION = 'drills-v1';
+const VERSION = 'drills-v2';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

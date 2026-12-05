@@ -589,7 +589,25 @@ openDrill((lastId && loadDrill(lastId)) || newDrill());
 resize();
 if (!getFlag('helpSeen')) { setFlag('helpSeen', '1'); $('help').showModal(); }
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+// ---------- התקנה למסך הבית ----------
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('btnInstall').hidden = standalone();
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('btnInstall').hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; $('btnInstall').hidden = true; toast('האפליקציה נוספה למסך הבית'); });
+$('btnInstall').addEventListener('click', async () => {
+  if (installEvt) {
+    const e = installEvt;
+    installEvt = null;
+    e.prompt();
+    try { await e.userChoice; } catch { /* המשתמש סגר */ }
+    return;
+  }
+  $('help').showModal();
+  $('installHelp').scrollIntoView({ block: 'start' });
+});
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
