@@ -8,7 +8,8 @@ npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צי�
 
 ## כללים
 - מודל: Gemini במסלול החינמי (בחירת המשתמש, בלי תשלום). שמות מודלים רק ב-`config.json`, כרשימה לפי סדר עדיפות (`withFallback`). מודלי Pro/Gemini 4 בתשלום — לא להשתמש.
-- אין מפתחות API באפליקציה. המפתח רק ב-GitHub Secrets וב-Worker secrets.
+- אין מפתחות API באפליקציה ואין סודות ב-GitHub. הצינור מזדהה מול ה-Worker ב-OIDC (`worker/src/oidc.ts`). מפתח Gemini רק ב-Worker (KV, דרך `/setup`).
+- פריסת ה-Worker מהענן: `cd worker && CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=85315d1f6cbc233ee920320bb2a1c755 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt npx wrangler deploy`. קבצים מקומיים לא ב-git: `.app-token`, `.setup-code`.
 - זכויות יוצרים: רק כותרת+תקציר מהפיד, ניסוח מקורי, תמיד קישור. לא לעקוף חסימות בוטים/חומות תשלום.
 - לא להוסיף עובדות שלא במקורות. `singleSource` מסמן ידיעה ממקור יחיד.
 - שינוי לא תואם ב-`DayFile` => להעלות `DAY_SCHEMA_VERSION`.

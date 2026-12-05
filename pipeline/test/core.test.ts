@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { DayFile, LensesFile, SourcesFile, analysisCacheKey } from "@daily-four/shared";
 import { dedupItems, normalizeUrl, titleTokens, jaccard } from "../src/dedup.js";
-import { parseFeed, cleanText } from "../src/feeds.js";
+import { parseFeed, cleanText, cleanGoogleNews, isGoogleNews } from "../src/feeds.js";
 import { sanitizeEvents } from "../src/triage.js";
 import { onePerOutlet, mergeSuggestions } from "../src/write.js";
 import { scoreEvents, selectStories, type SelectionRules, type ScoredEvent } from "../src/select.js";
@@ -66,6 +66,13 @@ describe("פירוק פידים", () => {
       <link rel="alternate" href="https://b.co/x"/><updated>2026-11-24T10:00:00Z</updated><summary>Sum</summary></entry></feed>`;
     const items = parseFeed(xml, "s");
     expect(items[0]).toMatchObject({ title: "Hello", url: "https://b.co/x", description: "Sum" });
+  });
+
+  it("Google News: מסיר את שם האתר מהכותרת ואת רשימת הקישורים", () => {
+    expect(isGoogleNews("https://news.google.com/rss/search?q=x")).toBe(true);
+    const c = cleanGoogleNews({ title: "הממשלה אישרה את תוכנית הרכבת - כאן חדשות", description: "<a>קישור</a>" });
+    expect(c).toEqual({ title: "הממשלה אישרה את תוכנית הרכבת", description: "" });
+    expect(cleanGoogleNews({ title: "Iran-US talks resume - Reuters", description: "" }).title).toBe("Iran-US talks resume");
   });
 
   it("מקצר טקסט ארוך בגבול מילה", () => {

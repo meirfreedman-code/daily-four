@@ -6,8 +6,8 @@
 | חלק | תיקייה | איפה רץ |
 |---|---|---|
 | צינור יומי | `pipeline/` | GitHub Actions, פעם ביום (`.github/workflows/daily.yml`) |
-| פלט (JSON) | `public/` | GitHub Pages |
-| נקודת קצה לניתוח | `worker/` | Cloudflare Worker *(שלב 2)* |
+| נקודת קצה לניתוח + אחסון הנתונים | `worker/` | Cloudflare Worker: `https://daily-four-analyze.daily-four-worker.workers.dev` |
+| ארכיון (JSON) | `public/` | נשמר גם ב-repo |
 | האפליקציה | `app/` | Android (Expo) *(שלב 3)* |
 | קוד משותף (schema, לקוח Gemini) | `shared/` | — |
 
@@ -25,6 +25,20 @@ npm run feeds:check      # דוח מצב פידים -> public/feeds-report.md
 GEMINI_API_KEY=... npm run pipeline   # ריצה מלאה -> public/data/YYYY-MM-DD.json
 ```
 בסביבה שעוברת דרך proxy צריך להוסיף `NODE_USE_ENV_PROXY=1`.
+
+## בלי סודות ב-GitHub
+הצינור ב-GitHub Actions לא מחזיק מפתח. הוא מבקש מ-GitHub טוקן OIDC (מוכיח "אני workflow ב-meirfreedman-code/daily-four, ענף main"),
+וה-Worker בודק את החתימה מול המפתחות הציבוריים של GitHub. רק אז הוא מעביר קריאות למודל (`/llm`) ושומר נתונים (`/publish`).
+מפתח Gemini נמצא רק ב-Worker (ב-KV), והוא מוכנס פעם אחת דרך דף ההגדרה `/setup?code=...`.
+
+### נקודות הקצה של ה-Worker
+| נתיב | הרשאה | מה |
+|---|---|---|
+| `GET /pub/latest.json`, `/pub/index.json`, `/pub/data/YYYY-MM-DD.json`, `/pub/lenses.json` | ציבורי | הנתונים לאפליקציה |
+| `POST /analyze` `{storyId, lensIds, depth}` | טוקן אישי של האפליקציה | ניתוח לפי דרישה, עם cache, הגבלת קצב ותקרה יומית |
+| `POST /publish`, `POST /llm` | OIDC של GitHub Actions | לשימוש הצינור בלבד |
+| `GET/POST /setup?code=...` | קוד הגדרה | הדבקת מפתח Gemini |
+| `GET /health` | ציבורי | מצב (כולל האם מוגדר מפתח) |
 
 ## הצינור, בקצרה
 1. איסוף מכל הפידים הפעילים (רק כותרת ותקציר שהפיד חושף, בלי לעקוף חסימות או חומות תשלום).

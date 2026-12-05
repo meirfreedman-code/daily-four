@@ -82,6 +82,13 @@ function toIso(d: string): string | undefined {
   return Number.isNaN(t) ? undefined : new Date(t).toISOString();
 }
 
+export const isGoogleNews = (url: string) => /^https:\/\/news\.google\.com\//.test(url);
+
+/** ב-Google News הכותרת מסתיימת ב-" - שם האתר" והתקציר הוא רשימת קישורים: מנקים את שניהם */
+export function cleanGoogleNews<T extends { title: string; description: string }>(i: T): T {
+  return { ...i, title: i.title.replace(/\s+[-–]\s+[^-–]{2,60}$/, "").trim(), description: "" };
+}
+
 /** מפרק RSS 2.0 / Atom / RDF לרשימת פריטים */
 export function parseFeed(xml: string, sourceId: string): Omit<FeedItem, "id">[] {
   const doc = parser.parse(xml);
@@ -123,7 +130,7 @@ export async function fetchSource(
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.text();
     if (!/<(rss|feed|rdf:RDF)[\s>]/i.test(body.slice(0, 3000))) throw new Error("התשובה אינה פיד RSS/Atom (כנראה דף HTML או חסימה)");
-    const all = parseFeed(body, source.id);
+    const all = isGoogleNews(source.url) ? parseFeed(body, source.id).map(cleanGoogleNews) : parseFeed(body, source.id);
     const cutoff = now.getTime() - opts.lookbackHours * 3600_000;
     // פריט בלי תאריך נחשב עדכני (חלק מהפידים לא מציינים תאריך)
     const recent = all.filter((i) => !i.publishedAt || Date.parse(i.publishedAt) >= cutoff).slice(0, opts.maxItems);
