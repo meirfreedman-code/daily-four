@@ -1,0 +1,10 @@
+// אירוח אפליקציית התרגילים ב-Cloudflare Workers (חינם, בלי שרת משלנו).
+// פריסה: cd drills-deploy && node build.mjs && npx wrangler@4 deploy
+{
+  "name": "drills-board",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-11-01",
+  "account_id": "85315d1f6cbc233ee920320bb2a1c755",
+  "workers_dev": true,
+  "preview_urls": false
+}

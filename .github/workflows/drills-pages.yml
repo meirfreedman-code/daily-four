@@ -1,32 +1,31 @@
-name: drills-pages
+name: drills-deploy
 
-# מפרסם את אפליקציית התרגילים (public/drills) ל-GitHub Pages בכל push ל-main.
-# מפרסם את כל public, כדי לא למחוק את קבצי החדשות שכבר מתפרסמים משם.
+# מפרסם את אפליקציית התרגילים (public/drills) ל-Cloudflare בכל push ל-main.
+# כתובת: https://drills-board.daily-four-worker.workers.dev
+# דורש סוד CLOUDFLARE_API_TOKEN ב-GitHub. בלעדיו הבדיקות רצות והפרסום מדולג (בלי כישלון).
 on:
   push:
     branches: [main]
     paths:
       - "public/drills/**"
       - "drills-test/**"
+      - "drills-deploy/**"
       - ".github/workflows/drills-pages.yml"
   workflow_dispatch: {}
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: drills-pages
+  group: drills-deploy
   cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}drills/
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +33,12 @@ jobs:
           node-version: 22
       - name: Tests (shape recognition + explanation)
         run: node --test "drills-test/*.test.js"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Build worker
+        run: node drills-deploy/build.mjs
+      - name: Deploy to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: drills-deploy
+        run: npx -y wrangler@4 deploy
+      - name: No token
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN לא מוגדר, הפרסום דולג."

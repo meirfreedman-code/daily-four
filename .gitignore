@@ -6,3 +6,4 @@ dist/
 *.log
 pipeline/.last-run.json
 .app-token
+drills-deploy/dist/
