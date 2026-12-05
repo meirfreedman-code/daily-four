@@ -8,6 +8,7 @@
 | צינור יומי | `pipeline/` | GitHub Actions, פעם ביום (`.github/workflows/daily.yml`) |
 | נקודת קצה לניתוח + אחסון הנתונים | `worker/` | Cloudflare Worker: `https://daily-four-analyze.daily-four-worker.workers.dev` |
 | ארכיון (JSON) | `public/` | נשמר גם ב-repo |
+| מדריך התקנה | `INSTALL.md` | — |
 | האפליקציה | `app/` | Android (Expo). APK נבנה ב-GitHub Actions (`android.yml`) ומתפרסם ב-Releases |
 | קוד משותף (schema, לקוח Gemini) | `shared/` | — |
 
