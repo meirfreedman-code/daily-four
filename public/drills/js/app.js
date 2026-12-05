@@ -10,6 +10,7 @@ import { explain, explainText } from './explain.js';
 import { frameAt, totalDuration } from './animate.js';
 import { listDrills, loadDrill, saveDrill, deleteDrill, lastDrillId, getFlag, setFlag, validateDrill } from './storage.js';
 import { exportImage, exportJson, exportVideo, videoSupport, shareOrDownload } from './export.js';
+import { encodeDrill, decodeDrill } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('court');
@@ -310,18 +311,58 @@ function openPhaseSheet() {
 
 function openExportSheet() {
   const vs = videoSupport();
-  showSheet('ייצוא ושיתוף', [
+  showSheet('שיתוף', [
     [
+      { label: '🔗 קישור', cls: 'on', onClick: shareLink },
       { label: '🖼 תמונה', onClick: async () => { closeSheet(false); toast('מכין תמונה…'); await exportImage(S.drill); } },
       { label: vs ? '🎬 וידאו' : '🎬 וידאו (לא נתמך)', onClick: vs ? recordVideo : () => toast('הדפדפן הזה לא תומך בהקלטת וידאו') },
-      { label: '📝 טקסט', onClick: shareText },
     ],
     [
-      { label: '💾 קובץ תרגיל', onClick: async () => { closeSheet(false); await exportJson(S.drill); } },
+      { label: '📝 טקסט', onClick: shareText },
+      { label: '💾 קובץ', onClick: async () => { closeSheet(false); await exportJson(S.drill); } },
       { label: 'סגור', onClick: () => closeSheet(false) },
     ],
   ]);
 }
+
+async function shareLink() {
+  closeSheet(false);
+  let url;
+  try {
+    url = `${location.origin}${location.pathname}#${await encodeDrill(S.drill)}`;
+  } catch {
+    toast('לא הצלחתי ליצור קישור');
+    return;
+  }
+  try {
+    if (navigator.share) { await navigator.share({ title: S.drill.name, text: `תרגיל: ${S.drill.name}`, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('הקישור הועתק. אפשר להדביק בוואטסאפ', 2500);
+  } catch {
+    window.prompt('העתיקו את הקישור:', url);
+  }
+}
+
+async function openShared() {
+  const d = await decodeDrill(location.hash);
+  if (!d) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!validateDrill(d)) { toast('הקישור פגום'); return false; }
+  const now = Date.now();
+  Object.assign(d, { id: newDrill().id, created: now, updated: now, name: d.name || 'תרגיל ששותף' });
+  openDrill(d);
+  S.view = 'clean';
+  refresh();
+  showSheet(`תרגיל ששותף איתך: ${d.name}`, [[
+    { label: '▶ הפעל', cls: 'on', onClick: () => { closeSheet(false); startPlay(); } },
+    { label: '💾 שמור אצלי', onClick: () => { saveDrill(S.drill); closeSheet(false); toast('נשמר ברשימת התרגילים'); } },
+    { label: '✕', aria: 'סגור', onClick: () => closeSheet(false) },
+  ]]);
+  return true;
+}
+window.addEventListener('hashchange', () => { stopPlay(); openShared(); });
 
 async function shareText() {
   closeSheet(false);
@@ -587,7 +628,9 @@ document.addEventListener('keydown', (e) => {
 const lastId = lastDrillId();
 openDrill((lastId && loadDrill(lastId)) || newDrill());
 resize();
-if (!getFlag('helpSeen')) { setFlag('helpSeen', '1'); $('help').showModal(); }
+openShared().then((shared) => {
+  if (!shared && !getFlag('helpSeen')) { setFlag('helpSeen', '1'); $('help').showModal(); }
+});
 
 // ---------- התקנה למסך הבית ----------
 let installEvt = null;

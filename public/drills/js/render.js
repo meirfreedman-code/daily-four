@@ -167,6 +167,7 @@ export function drawPlayer(ctx, p, at, { selected = false, alpha = 1 } = {}) {
 }
 
 function drawSketchPlayer(ctx, p, at, selected) {
+  if (!p.raw || !p.raw.length) { drawPlayer(ctx, p, at, { selected }); return; }
   ctx.save();
   if (selected) {
     ctx.fillStyle = COLORS.sel; ctx.globalAlpha = 0.45;
