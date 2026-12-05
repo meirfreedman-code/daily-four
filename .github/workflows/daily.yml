@@ -1,5 +1,7 @@
 name: daily-pipeline
 
+# הצינור היומי. לא צריך שום סוד ב-GitHub: הוא מזדהה מול ה-Worker בטוקן OIDC של GitHub,
+# וה-Worker מחזיק את מפתח Gemini ומגיש את הנתונים לאפליקציה.
 on:
   schedule:
     # 03:47 UTC = 05:47 בחורף / 06:47 בקיץ (שעון ישראל). לשינוי השעה: לערוך כאן.
@@ -9,20 +11,19 @@ on:
 
 permissions:
   contents: write
-  pages: write
   id-token: write
 
 concurrency:
   group: daily-pipeline
   cancel-in-progress: false
 
+env:
+  WORKER_URL: https://daily-four-analyze.daily-four-worker.workers.dev
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,21 +33,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Run pipeline
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run pipeline
-      - name: Commit data
+      - name: Commit data (ארכיון ב-repo)
+        if: always()
         run: |
           git config user.name "daily-four-bot"
           git config user.email "daily-four-bot@users.noreply.github.com"
-          git add public
+          git add public/latest.json public/index.json public/data public/feeds-report.md public/feeds-report.json public/lenses.json public/sources.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "data: $(date -u +%F)"
-          git push
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: deploy
-        uses: actions/deploy-pages@v4
-
-  # אם הריצה נכשלת, GitHub שולח מייל אוטומטי לבעל ה-repo
+          git pull --rebase -q origin main && git push || echo "push נכשל (לא קריטי: הנתונים כבר ב-Worker)"

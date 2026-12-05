@@ -1,11 +1,13 @@
-# הגדרות ה-Worker לניתוח. סודות (APP_TOKEN, GEMINI_API_KEY) לא כאן: הם נשמרים עם `wrangler secret put`.
+# הגדרות ה-Worker. סודות לא כאן: APP_TOKEN ו-SETUP_CODE נשמרים עם `wrangler secret put`,
+# ומפתח Gemini נשמר ב-KV דרך דף ההגדרה /setup (או כסוד GEMINI_API_KEY).
 name = "daily-four-analyze"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
 [vars]
-# יעודכן לכתובת ה-GitHub Pages שלך
-DATA_BASE_URL = "https://meirfreedman-code.github.io/daily-four"
+# ה-repo היחיד שמורשה לפרסם נתונים ולהשתמש במודל (דרך OIDC של GitHub Actions)
+GITHUB_REPOSITORY = "meirfreedman-code/daily-four"
+MAX_PIPELINE_CALLS = "30"
 ANALYZE_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash"
 MAX_PER_DAY = "15"
 MAX_PER_MINUTE = "4"

@@ -37,13 +37,18 @@ function fakeFetch(url: string | URL | Request): Promise<Response> {
 let env: Env;
 let calls: LlmCall[];
 let llmImpl: (c: LlmCall) => Promise<{ text: string; model: string; inputTokens: number; outputTokens: number }>;
-const deps = () => ({ fetch: fakeFetch as typeof fetch, now: () => new Date("2026-11-25T08:00:00Z"), llm: (c: LlmCall) => { calls.push(c); return llmImpl(c); } });
+const deps = () => ({
+  fetch: fakeFetch as typeof fetch,
+  now: () => new Date("2026-11-25T08:00:00Z"),
+  llm: (c: LlmCall) => { calls.push(c); return llmImpl(c); },
+  verifyOidc: async (t: string) => { if (t !== "good-oidc") throw new Error("bad"); return {}; },
+});
 
 const post = (body: unknown, token = "secret-token") =>
   new Request("https://w.test/analyze", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 beforeEach(() => {
-  env = { CACHE: new MemKV(), APP_TOKEN: "secret-token", GEMINI_API_KEY: "x", DATA_BASE_URL: BASE, ANALYZE_MODELS: "m1,m2", MAX_PER_DAY: "3", MAX_PER_MINUTE: "10" };
+  env = { CACHE: new MemKV(), APP_TOKEN: "secret-token", GEMINI_API_KEY: "x", DATA_BASE_URL: BASE, ANALYZE_MODELS: "m1,m2", MAX_PER_DAY: "3", MAX_PER_MINUTE: "10", GITHUB_REPOSITORY: "o/r", SETUP_CODE: "setup-123" };
   calls = [];
   llmImpl = async (c) => ({ text: `## מה ידוע\nניתוח מ-${c.model}`, model: c.model, inputTokens: 1, outputTokens: 1 });
 });
@@ -149,5 +154,106 @@ describe("לקוח Gemini", () => {
     const err = await llm({ model: "m", system: "s", prompt: "p" }).catch((e) => e);
     expect(err).toBeInstanceOf(LlmError);
     expect(err.retryable).toBe(true);
+  });
+});
+
+describe("פרסום נתונים ומודל לצינור (OIDC)", () => {
+  const req = (path: string, body: unknown, token = "good-oidc") =>
+    new Request(`https://w.test${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+  it("פרסום דורש OIDC תקין, בודק schema ונתיבים, ואז מוגש ב-/pub", async () => {
+    const files = { "latest.json": JSON.stringify(day), "data/2026-11-25.json": JSON.stringify(day), "lenses.json": JSON.stringify(lensesFile) };
+    expect((await handle(req("/publish", { files }, "bad"), env, deps())).status).toBe(401);
+    expect((await handle(req("/publish", { files: { "../x": "{}" } }), env, deps())).status).toBe(400);
+    expect((await handle(req("/publish", { files: { "latest.json": "{\"schemaVersion\":9}" } }), env, deps())).status).toBe(400);
+    expect((await handle(req("/publish", { files }), env, deps())).status).toBe(200);
+    const got = await handle(new Request("https://w.test/pub/latest.json"), env, deps());
+    expect(got.status).toBe(200);
+    expect((await got.json()).date).toBe("2026-11-25");
+    expect((await handle(new Request("https://w.test/pub/secret.json"), env, deps())).status).toBe(404);
+  });
+
+  it("ניתוח קורא את הנתונים מ-KV גם בלי DATA_BASE_URL", async () => {
+    await handle(req("/publish", { files: { "data/2026-11-25.json": JSON.stringify(day), "lenses.json": JSON.stringify(lensesFile) } }), env, deps());
+    env.DATA_BASE_URL = undefined;
+    expect((await handle(post({ storyId: "2026-11-25-1", lensIds: ["legal"] }), env, deps())).status).toBe(200);
+  });
+
+  it("/llm דורש OIDC, מעביר את הקריאה למודל ומגביל ליום", async () => {
+    env.MAX_PIPELINE_CALLS = "1";
+    expect((await handle(req("/llm", { model: "gemini-x", system: "s", prompt: "p" }, "bad"), env, deps())).status).toBe(401);
+    const r = await handle(req("/llm", { model: "gemini-x", system: "s", prompt: "p" }), env, deps());
+    expect((await r.json()).model).toBe("gemini-x");
+    expect((await handle(req("/llm", { model: "gemini-x", system: "s", prompt: "p" }), env, deps())).status).toBe(429);
+    expect((await handle(req("/llm", { model: "evil", system: "s", prompt: "p" }), env, deps())).status).toBe(400);
+  });
+
+  it("/llm מחזיר 503 עם retryable כשהמודל עמוס", async () => {
+    llmImpl = async () => { throw new LlmError("busy", 503, true); };
+    const r = await handle(req("/llm", { model: "gemini-x", system: "s", prompt: "p" }), env, deps());
+    expect(r.status).toBe(503);
+    expect((await r.json()).error.retryable).toBe(true);
+  });
+});
+
+describe("דף ההגדרה /setup", () => {
+  const form = (key: string, code = "setup-123") => {
+    const fd = new FormData();
+    fd.set("key", key);
+    return new Request(`https://w.test/setup?code=${code}`, { method: "POST", body: fd });
+  };
+  const googleFetch = (ok: boolean) => (async (u: string | URL | Request) =>
+    String(u).includes("generativelanguage") ? new Response("{}", { status: ok ? 200 : 400 }) : fakeFetch(u)) as typeof fetch;
+
+  it("קוד שגוי נחסם", async () => {
+    expect((await handle(new Request("https://w.test/setup?code=nope"), env, deps())).status).toBe(403);
+    expect((await handle(form("AIza" + "x".repeat(35), "nope"), env, deps())).status).toBe(403);
+  });
+
+  it("מפתח לא בפורמט או שנדחה ע\"י Google לא נשמר; תקין נשמר ולא מוצג", async () => {
+    env.GEMINI_API_KEY = undefined;
+    const d = { ...deps(), fetch: googleFetch(false) };
+    expect((await handle(form("hello"), env, d)).status).toBe(400);
+    expect((await handle(form("AIza" + "x".repeat(35)), env, d)).status).toBe(400);
+    expect(await (env.CACHE as MemKV).get("secret:gemini_api_key")).toBeNull();
+    const ok = await handle(form("AIza" + "y".repeat(35)), env, { ...deps(), fetch: googleFetch(true) });
+    expect(ok.status).toBe(200);
+    expect(await (env.CACHE as MemKV).get("secret:gemini_api_key")).toBe("AIza" + "y".repeat(35));
+    const page = await (await handle(new Request("https://w.test/setup?code=setup-123"), env, deps())).text();
+    expect(page).toContain("כבר מוגדר");
+    expect(page).not.toContain("y".repeat(35));
+    expect((await (await handle(new Request("https://w.test/health"), env, deps())).json()).hasKey).toBe(true);
+  });
+});
+
+describe("אימות OIDC אמיתי (חתימה)", async () => {
+  const { verifyGithubOidc, resetJwksCache } = await import("../src/oidc.js");
+  const { subtle } = globalThis.crypto;
+  const kp = (await subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  const jwk = { ...(await subtle.exportKey("jwk", kp.publicKey)), kid: "k1" };
+  const b64 = (b: ArrayBuffer | Uint8Array) => Buffer.from(b as ArrayBuffer).toString("base64url");
+  const sign = async (claims: object, kid = "k1") => {
+    const h = b64(new TextEncoder().encode(JSON.stringify({ alg: "RS256", kid })));
+    const p = b64(new TextEncoder().encode(JSON.stringify(claims)));
+    const sig = await subtle.sign("RSASSA-PKCS1-v1_5", kp.privateKey, new TextEncoder().encode(`${h}.${p}`));
+    return `${h}.${p}.${b64(sig)}`;
+  };
+  const jwksFetch = (async () => Response.json({ keys: [jwk] })) as unknown as typeof fetch;
+  const now = 1_800_000_000_000;
+  const good = { iss: "https://token.actions.githubusercontent.com", aud: "daily-four", exp: now / 1000 + 300, repository: "o/r", ref: "refs/heads/main" };
+  const opts = { audience: "daily-four", repository: "o/r", ref: "refs/heads/main", fetch: jwksFetch, now };
+
+  it("טוקן תקין עובר", async () => {
+    resetJwksCache();
+    expect((await verifyGithubOidc(await sign(good), opts)).repository).toBe("o/r");
+  });
+  it("repo אחר, קהל אחר, פג תוקף, ענף אחר או חתימה מזויפת נדחים", async () => {
+    await expect(verifyGithubOidc(await sign({ ...good, repository: "evil/r" }), opts)).rejects.toThrow();
+    await expect(verifyGithubOidc(await sign({ ...good, aud: "other" }), opts)).rejects.toThrow();
+    await expect(verifyGithubOidc(await sign({ ...good, exp: now / 1000 - 600 }), opts)).rejects.toThrow();
+    await expect(verifyGithubOidc(await sign({ ...good, ref: "refs/heads/evil" }), opts)).rejects.toThrow();
+    const t = (await sign(good)).split(".");
+    const forged = `${t[0]}.${Buffer.from(JSON.stringify({ ...good, repository: "o/r" , x: 1 })).toString("base64url")}.${t[2]}`;
+    await expect(verifyGithubOidc(forged, opts)).rejects.toThrow(/חתימה/);
   });
 });
