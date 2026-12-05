@@ -12,6 +12,7 @@ import { triage } from "./triage.js";
 import { scoreEvents, selectStories, type SelectionRules } from "./select.js";
 import { writeStories } from "./write.js";
 import { formatFeedReport } from "./report.js";
+import { makeWorkerLlm, githubOidcToken, publishToWorker } from "./viaWorker.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = path.join(ROOT, "public");
@@ -40,6 +41,9 @@ export async function runPipeline(opts: { llm: LlmFn; now?: Date; fetchImpl?: ty
   const itemMap = new Map<string, FeedItem>(items.map((i) => [i.id, i]));
   const ok = results.filter((r) => r.ok).length;
   log(`   ${ok}/${results.length} פידים עובדים, ${raw.length} פריטים, ${items.length} אחרי הסרת כפילויות`);
+  // דוח הפידים נכתב מיד, כך שגם ריצה שנכשלת בהמשך מראה מה עובד
+  await writeFeedReport(outDir, results, now);
+  log(formatFeedReport(results, now));
   if (items.length < 10) throw new Error("נאספו פחות מ-10 פריטים. כנראה בעיית רשת, הצינור נעצר");
 
   const using = (models: string | string[]): LlmFn => (c) => withFallback(opts.llm, modelList(models))(c);
@@ -107,12 +111,27 @@ export async function writeFeedReport(outDir: string, results: FeedResult[], now
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) {
-    console.error("חסר GEMINI_API_KEY");
+  const worker = process.env.WORKER_URL;
+  let llm: LlmFn;
+  if (key) llm = makeGemini(key);
+  else if (worker) llm = makeWorkerLlm(worker, () => githubOidcToken());
+  else {
+    console.error("חסר GEMINI_API_KEY או WORKER_URL");
     process.exit(1);
   }
-  runPipeline({ llm: makeGemini(key) }).catch((e) => {
-    console.error("❌", e.message);
+  try {
+    await runPipeline({ llm });
+    if (worker && process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
+      const files: Record<string, string> = {};
+      const day = JSON.parse(await readFile(path.join(OUT, "latest.json"), "utf8")) as DayFile;
+      for (const f of ["latest.json", "index.json", "lenses.json", "sources.json", "feeds-report.json", "feeds-report.md", `data/${day.date}.json`]) {
+        files[f] = await readFile(path.join(OUT, f), "utf8");
+      }
+      await publishToWorker(worker, await githubOidcToken(), files);
+      console.log(`🚀 פורסם ל-${worker}/pub/latest.json`);
+    }
+  } catch (e) {
+    console.error("❌", (e as Error).message);
     process.exit(1);
-  });
+  }
 }

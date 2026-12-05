@@ -3,6 +3,8 @@ import {
   type AnalyzeResponse, type LlmFn, type Lens,
 } from "@daily-four/shared";
 import { SYSTEM, buildAnalysisPrompt, autoLenses, type AnalysisSettings } from "./prompt.js";
+import { verifyGithubOidc } from "./oidc.js";
+import { setupPage } from "./setup.js";
 
 /** תת-קבוצה של Cloudflare KV שאנחנו משתמשים בה (קל לזייף בבדיקות) */
 export interface KV {
@@ -14,15 +16,22 @@ export interface Env {
   CACHE: KV;
   /** טוקן אישי שהאפליקציה שולחת (Authorization: Bearer ...) */
   APP_TOKEN: string;
-  GEMINI_API_KEY: string;
-  /** כתובת הבסיס של הנתונים, למשל https://USER.github.io/daily-four */
-  DATA_BASE_URL: string;
+  /** אופציונלי: אם חסר, המפתח נקרא מ-KV (נשמר דרך דף ההגדרה /setup) */
+  GEMINI_API_KEY?: string;
+  /** קוד חד-פעמי לדף ההגדרה /setup */
+  SETUP_CODE?: string;
+  /** ה-repo שמורשה לפרסם נתונים ולהשתמש במודל (OIDC של GitHub Actions) */
+  GITHUB_REPOSITORY: string;
+  /** אופציונלי: מקור נתונים חיצוני (אם אין ב-KV) */
+  DATA_BASE_URL?: string;
   /** רשימת מודלים מופרדת בפסיקים, לפי סדר עדיפות */
   ANALYZE_MODELS: string;
   /** תקרת ניתוחים חדשים (שלא מה-cache) ליום */
   MAX_PER_DAY?: string;
   /** תקרת ניתוחים חדשים לדקה */
   MAX_PER_MINUTE?: string;
+  /** תקרת קריאות מודל של הצינור היומי ליום */
+  MAX_PIPELINE_CALLS?: string;
 }
 
 export interface Deps {
@@ -30,10 +39,17 @@ export interface Deps {
   now: () => Date;
   /** מאפשר להחליף את המודל בבדיקות */
   llm?: LlmFn;
+  /** מאפשר להחליף את אימות ה-OIDC בבדיקות */
+  verifyOidc?: (token: string) => Promise<unknown>;
 }
 
 export const LABEL = "ניתוח שנוצר ב-AI — כלי למחשבה, לא אמת מוחלטת";
+export const OIDC_AUDIENCE = "daily-four";
 const SETTINGS: AnalysisSettings = { minWords: 250, maxWords: 400, deepMaxWords: 900 };
+const KEY_SLOT = "secret:gemini_api_key";
+const PUB = "pub:";
+/** נתיבים שמותר לפרסם */
+const PUB_PATH = /^(latest\.json|index\.json|lenses\.json|sources\.json|feeds-report\.json|feeds-report\.md|data\/\d{4}-\d{2}-\d{2}\.json)$/;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -41,8 +57,8 @@ const CORS = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
 };
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS } });
+function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...extra } });
 }
 function error(status: number, code: string, message: string): Response {
   return json({ error: { code, message } }, status);
@@ -56,12 +72,7 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function getJson(deps: Deps, url: string): Promise<unknown | null> {
-  const res = await deps.fetch(url, { headers: { Accept: "application/json" } });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`שגיאה בטעינת ${url}: ${res.status}`);
-  return res.json();
-}
+const bearer = (req: Request) => (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
 
 /** מונה פשוט ב-KV. לא אטומי, אבל מספיק למשתמש יחיד */
 async function bump(kv: KV, key: string, ttl: number): Promise<number> {
@@ -73,14 +84,101 @@ async function peek(kv: KV, key: string): Promise<number> {
   return Number((await kv.get(key)) ?? "0");
 }
 
+export async function geminiKey(env: Env): Promise<string | null> {
+  return env.GEMINI_API_KEY || (await env.CACHE.get(KEY_SLOT));
+}
+
+/** קובץ ציבורי: קודם מ-KV (מה שהצינור פרסם), ואם אין, מ-DATA_BASE_URL */
+async function loadPub(env: Env, deps: Deps, p: string): Promise<string | null> {
+  const v = await env.CACHE.get(PUB + p);
+  if (v != null) return v;
+  if (!env.DATA_BASE_URL) return null;
+  const res = await deps.fetch(`${env.DATA_BASE_URL.replace(/\/$/, "")}/${p}`);
+  return res.ok ? res.text() : null;
+}
+
+async function requireOidc(req: Request, env: Env, deps: Deps): Promise<Response | null> {
+  const token = bearer(req);
+  if (!token) return error(401, "unauthorized", "חסר טוקן");
+  try {
+    if (deps.verifyOidc) await deps.verifyOidc(token);
+    else await verifyGithubOidc(token, { audience: OIDC_AUDIENCE, repository: env.GITHUB_REPOSITORY, ref: "refs/heads/main", fetch: deps.fetch });
+    return null;
+  } catch (e) {
+    return error(401, "unauthorized", `אימות GitHub נכשל: ${(e as Error).message}`);
+  }
+}
+
+function llmFor(env: Env, deps: Deps, key: string): LlmFn {
+  return deps.llm ?? makeGemini(key, deps.fetch, 1);
+}
+
 export async function handle(req: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(req.url);
+  const p = url.pathname;
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (url.pathname === "/health") return json({ ok: true });
-  if (url.pathname !== "/analyze" || req.method !== "POST") return error(404, "not_found", "נתיב לא קיים");
+  if (p === "/health") return json({ ok: true, hasKey: !!(await geminiKey(env)) });
+  if (p === "/setup") return handleSetup(req, env, deps, url);
+  if (p.startsWith("/pub/") && req.method === "GET") return handlePubGet(env, deps, p.slice(5));
+  if (p === "/publish" && req.method === "POST") return handlePublish(req, env, deps);
+  if (p === "/llm" && req.method === "POST") return handleLlm(req, env, deps);
+  if (p === "/analyze" && req.method === "POST") return handleAnalyze(req, env, deps);
+  return error(404, "not_found", "נתיב לא קיים");
+}
 
-  const auth = req.headers.get("Authorization") ?? "";
-  if (!safeEqual(auth.replace(/^Bearer\s+/i, ""), env.APP_TOKEN)) return error(401, "unauthorized", "טוקן שגוי");
+// ---------- נתונים ציבוריים ----------
+
+async function handlePubGet(env: Env, deps: Deps, path: string): Promise<Response> {
+  if (!PUB_PATH.test(path)) return error(404, "not_found", "קובץ לא קיים");
+  const body = await loadPub(env, deps, path);
+  if (body == null) return error(404, "not_found", "קובץ לא קיים");
+  const type = path.endsWith(".md") ? "text/markdown; charset=utf-8" : "application/json; charset=utf-8";
+  return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=300", ...CORS } });
+}
+
+async function handlePublish(req: Request, env: Env, deps: Deps): Promise<Response> {
+  const denied = await requireOidc(req, env, deps);
+  if (denied) return denied;
+  let files: Record<string, string>;
+  try {
+    files = ((await req.json()) as { files: Record<string, string> }).files;
+    if (!files || typeof files !== "object") throw new Error();
+  } catch {
+    return error(400, "bad_request", "צריך {files: {path: content}}");
+  }
+  for (const [path, content] of Object.entries(files)) {
+    if (!PUB_PATH.test(path) || typeof content !== "string") return error(400, "bad_path", `נתיב לא מורשה: ${path}`);
+    if (/^data\/|^latest\.json$/.test(path) && !DayFile.safeParse(JSON.parse(content)).success) return error(400, "bad_schema", `${path} לא תואם ל-schema`);
+    if (path === "lenses.json" && !LensesFile.safeParse(JSON.parse(content)).success) return error(400, "bad_schema", "lenses.json לא תקין");
+  }
+  for (const [path, content] of Object.entries(files)) await env.CACHE.put(PUB + path, content);
+  return json({ ok: true, saved: Object.keys(files) });
+}
+
+// ---------- מודל עבור הצינור היומי ----------
+
+async function handleLlm(req: Request, env: Env, deps: Deps): Promise<Response> {
+  const denied = await requireOidc(req, env, deps);
+  if (denied) return denied;
+  const key = await geminiKey(env);
+  if (!key) return error(503, "no_key", "מפתח Gemini עוד לא הוגדר (דף /setup)");
+  const call = (await req.json()) as { model: string; system: string; prompt: string; schema?: Record<string, unknown>; temperature?: number; maxOutputTokens?: number };
+  if (!/^gemini-[\w.-]+$/.test(call.model ?? "") || typeof call.prompt !== "string") return error(400, "bad_request", "בקשת מודל לא תקינה");
+  const dayKey = `quota:llm:${deps.now().toISOString().slice(0, 10)}`;
+  if ((await peek(env.CACHE, dayKey)) >= Number(env.MAX_PIPELINE_CALLS ?? "30")) return error(429, "daily_cap", "תקרת קריאות הצינור ליום");
+  await bump(env.CACHE, dayKey, 2 * 86400);
+  try {
+    return json(await llmFor(env, deps, key)(call));
+  } catch (e) {
+    const err = e as LlmError;
+    return json({ error: { code: "model_error", message: err.message, retryable: !!err.retryable } }, err.status && err.status >= 400 ? err.status : 502);
+  }
+}
+
+// ---------- ניתוח לפי דרישה ----------
+
+async function handleAnalyze(req: Request, env: Env, deps: Deps): Promise<Response> {
+  if (!safeEqual(bearer(req), env.APP_TOKEN)) return error(401, "unauthorized", "טוקן שגוי");
 
   let body: AnalyzeRequest;
   try {
@@ -89,21 +187,24 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
     return error(400, "bad_request", "בקשה לא תקינה: צריך storyId ו-lensIds");
   }
 
-  const base = env.DATA_BASE_URL.replace(/\/$/, "");
-  const [dayRaw, lensesRaw] = await Promise.all([getJson(deps, `${base}/data/${storyDate(body.storyId)}.json`), getJson(deps, `${base}/lenses.json`)]);
-  const day = dayRaw ? DayFile.safeParse(dayRaw) : null;
+  const [dayRaw, lensesRaw] = await Promise.all([loadPub(env, deps, `data/${storyDate(body.storyId)}.json`), loadPub(env, deps, "lenses.json")]);
+  const day = dayRaw ? DayFile.safeParse(JSON.parse(dayRaw)) : null;
   if (!day?.success) return error(404, "story_not_found", "הידיעה לא נמצאה");
   const story = day.data.stories.find((s) => s.id === body.storyId);
   if (!story) return error(404, "story_not_found", "הידיעה לא נמצאה");
-  const allLenses = LensesFile.parse(lensesRaw).lenses;
+  if (!lensesRaw) return error(500, "no_lenses", "רשימת המישורים לא נמצאה");
+  const allLenses = LensesFile.parse(JSON.parse(lensesRaw)).lenses;
 
   const lensIds = body.lensIds.includes("auto") ? autoLenses(story) : [...new Set(body.lensIds)];
   const lenses = lensIds.map((id) => allLenses.find((l) => l.id === id)).filter((l): l is Lens => !!l);
   if (lenses.length !== lensIds.length) return error(400, "unknown_lens", "מישור ניתוח לא מוכר");
 
-  const key = analysisCacheKey(story.id, lensIds, body.depth);
-  const cached = await env.CACHE.get(key);
+  const cacheKey = analysisCacheKey(story.id, lensIds, body.depth);
+  const cached = await env.CACHE.get(cacheKey);
   if (cached) return json({ ...(JSON.parse(cached) as AnalyzeResponse), cached: true });
+
+  const key = await geminiKey(env);
+  if (!key && !deps.llm) return error(503, "no_key", "מפתח Gemini עוד לא הוגדר");
 
   // הגבלת קצב ותקרה יומית: נספרים רק ניתוחים חדשים (cache miss)
   const now = deps.now();
@@ -120,11 +221,10 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
   const previous = body.depth === "deep" ? await env.CACHE.get(analysisCacheKey(story.id, lensIds, "normal")) : null;
   const prevBody = previous ? (JSON.parse(previous) as AnalyzeResponse).body : undefined;
 
-  const llm = deps.llm ?? makeGemini(env.GEMINI_API_KEY, deps.fetch, 2);
   const models = env.ANALYZE_MODELS.split(",").map((m) => m.trim()).filter(Boolean);
   let text: string, model: string;
   try {
-    const r = await withFallback(llm, models)({
+    const r = await withFallback(llmFor(env, deps, key ?? ""), models)({
       system: SYSTEM,
       prompt: buildAnalysisPrompt(story, lenses, body.depth, SETTINGS, prevBody),
       temperature: 0.6,
@@ -149,6 +249,26 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
     cached: false,
     createdAt: now.toISOString(),
   };
-  await env.CACHE.put(key, JSON.stringify(result), { expirationTtl: 400 * 86400 });
+  await env.CACHE.put(cacheKey, JSON.stringify(result), { expirationTtl: 400 * 86400 });
   return json(result);
+}
+
+// ---------- דף הגדרה: הדבקת מפתח Gemini פעם אחת ----------
+
+async function handleSetup(req: Request, env: Env, deps: Deps, url: URL): Promise<Response> {
+  const html = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const code = url.searchParams.get("code") ?? "";
+  if (!env.SETUP_CODE || !safeEqual(code, env.SETUP_CODE)) return html(setupPage({ state: "bad_code" }), 403);
+  const hasKey = !!(await geminiKey(env));
+  if (req.method === "GET") return html(setupPage({ state: hasKey ? "has_key" : "form", code }));
+  if (req.method !== "POST") return html(setupPage({ state: "form", code }), 405);
+
+  const form = await req.formData();
+  const key = String(form.get("key") ?? "").trim().replace(/^Bearer\s+/i, "");
+  if (!/^AIza[0-9A-Za-z_-]{30,}$/.test(key)) return html(setupPage({ state: "form", code, error: "זה לא נראה כמו מפתח Gemini. מפתח תקין מתחיל ב-AIza ואורכו כ-39 תווים." }), 400);
+  // בדיקה אמיתית מול Google לפני שמירה
+  const check = await deps.fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
+  if (!check.ok) return html(setupPage({ state: "form", code, error: `Google דחתה את המפתח (${check.status}). כדאי להעתיק אותו שוב מ-aistudio.google.com/apikey.` }), 400);
+  await env.CACHE.put(KEY_SLOT, key);
+  return html(setupPage({ state: "saved" }));
 }
