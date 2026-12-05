@@ -25,11 +25,14 @@ async function readJson(p: string) {
   return JSON.parse(await readFile(p, "utf8"));
 }
 
-export async function runPipeline(opts: { llm: LlmFn; now?: Date; fetchImpl?: typeof fetch; outDir?: string; log?: (s: string) => void }) {
+export async function runPipeline(opts: { llm: LlmFn; now?: Date; fetchImpl?: typeof fetch; outDir?: string; log?: (s: string) => void; disabledSources?: string[] }) {
   const log = opts.log ?? console.log;
   const outDir = opts.outDir ?? OUT;
   const config = await readJson(path.join(ROOT, "config/config.json"));
-  const { sources } = SourcesFile.parse(await readJson(path.join(ROOT, "config/sources.json")));
+  const disabled = new Set(opts.disabledSources ?? []);
+  // מקורות שהמשתמש השבית באפליקציה (prefs.json ב-Worker) מושבתים גם כאן
+  const configSources = SourcesFile.parse(await readJson(path.join(ROOT, "config/sources.json"))).sources;
+  const sources = configSources.map((s) => (disabled.has(s.id) ? { ...s, active: false } : s));
   const { lenses } = LensesFile.parse(await readJson(path.join(ROOT, "config/lenses.json")));
   const now = opts.now ?? new Date();
   const date = localDate(now, config.timezone);
@@ -78,7 +81,7 @@ export async function runPipeline(opts: { llm: LlmFn; now?: Date; fetchImpl?: ty
   await writeFile(path.join(outDir, "latest.json"), JSON.stringify(day, null, 2));
   await updateIndex(outDir, day);
   await copyFile(path.join(ROOT, "config/lenses.json"), path.join(outDir, "lenses.json"));
-  await writeFile(path.join(outDir, "sources.json"), JSON.stringify(sources.map(({ id, name, lean, lang, region, active }) => ({ id, name, lean, lang, region, active })), null, 2));
+  await writeFile(path.join(outDir, "sources.json"), JSON.stringify(configSources.map(({ id, name, lean, lang, region, active }) => ({ id, name, lean, lang, region, active })), null, 2));
   await writeFeedReport(outDir, results, now);
 
   const usage = {
@@ -109,6 +112,18 @@ export async function writeFeedReport(outDir: string, results: FeedResult[], now
   await writeFile(path.join(outDir, "feeds-report.md"), formatFeedReport(results, now));
 }
 
+/** העדפות מהאפליקציה: רשימת מקורות מושבתים. כשל => ממשיכים עם כל המקורות */
+export async function fetchDisabledSources(worker: string, f: typeof fetch = fetch): Promise<string[]> {
+  try {
+    const r = await f(`${worker.replace(/\/$/, "")}/pub/prefs.json`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return [];
+    const j = (await r.json()) as { disabledSources?: unknown };
+    return Array.isArray(j.disabledSources) ? j.disabledSources.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const key = process.env.GEMINI_API_KEY;
   const worker = process.env.WORKER_URL;
@@ -120,7 +135,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   try {
-    await runPipeline({ llm });
+    await runPipeline({ llm, disabledSources: worker ? await fetchDisabledSources(worker) : [] });
     if (worker && process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
       const files: Record<string, string> = {};
       const day = JSON.parse(await readFile(path.join(OUT, "latest.json"), "utf8")) as DayFile;

@@ -257,3 +257,26 @@ describe("אימות OIDC אמיתי (חתימה)", async () => {
     await expect(verifyGithubOidc(forged, opts)).rejects.toThrow(/חתימה/);
   });
 });
+
+describe("צימוד והעדפות", () => {
+  it("דף הצימוד מציג את הטוקן רק עם קוד הגדרה נכון", async () => {
+    expect((await handle(new Request("https://w.test/setup?code=nope&pair=1"), env, deps())).status).toBe(403);
+    const page = await (await handle(new Request("https://w.test/setup?code=setup-123&pair=1"), env, deps())).text();
+    expect(page).toContain("dailyfour://pair?token=secret-token");
+    const setup = await (await handle(new Request("https://w.test/setup?code=setup-123"), env, deps())).text();
+    expect(setup).toContain("pair=1");
+    expect(setup).not.toContain("secret-token");
+  });
+
+  it("העדפות: דורש טוקן, בודק קלט, ונקרא ב-/pub/prefs.json; /publish לא יכול לדרוס", async () => {
+    const req = (body: unknown, token = "secret-token") =>
+      new Request("https://w.test/prefs", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    expect((await handle(req({ disabledSources: ["kan"] }, "bad"), env, deps())).status).toBe(401);
+    expect((await handle(req({ disabledSources: ["../x"] }), env, deps())).status).toBe(400);
+    expect((await handle(req({ disabledSources: ["kan", "bhol", "kan"] }), env, deps())).status).toBe(200);
+    const got = await (await handle(new Request("https://w.test/pub/prefs.json"), env, deps())).json();
+    expect(got.disabledSources).toEqual(["bhol", "kan"]);
+    const pub = new Request("https://w.test/publish", { method: "POST", headers: { Authorization: "Bearer good-oidc" }, body: JSON.stringify({ files: { "prefs.json": "{}" } }) });
+    expect((await handle(pub, env, deps())).status).toBe(400);
+  });
+});

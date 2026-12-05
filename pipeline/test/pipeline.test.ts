@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DayFile, DayIndex, type LlmCall } from "@daily-four/shared";
-import { runPipeline } from "../src/run.js";
+import { runPipeline, fetchDisabledSources } from "../src/run.js";
 
 /** פיד מזויף: לכל מקור 3 פריטים; כל המקורות מדווחים על "אירוע משותף" */
 function fakeFetch(url: string | URL | Request): Promise<Response> {
@@ -74,5 +74,16 @@ describe("צינור מלא (עם פידים ומודל מזויפים)", () => 
     expect(index.latest).toBe("2026-11-24");
     expect(r.results.find((x) => x.sourceId === "kan")?.ok).toBe(false);
     expect(readFileSync(path.join(outDir, "feeds-report.md"), "utf8")).toContain("כאן חדשות");
+  });
+});
+
+describe("העדפות מהאפליקציה", () => {
+  it("קורא מקורות מושבתים, ובכשל ממשיך בלי השבתה", async () => {
+    const ok = (async () => Response.json({ disabledSources: ["kan", 3, "bhol"] })) as unknown as typeof fetch;
+    expect(await fetchDisabledSources("https://w.test/", ok)).toEqual(["kan", "bhol"]);
+    const bad = (async () => new Response("x", { status: 404 })) as unknown as typeof fetch;
+    expect(await fetchDisabledSources("https://w.test", bad)).toEqual([]);
+    const boom = (async () => { throw new Error("net"); }) as unknown as typeof fetch;
+    expect(await fetchDisabledSources("https://w.test", boom)).toEqual([]);
   });
 });

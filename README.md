@@ -8,7 +8,7 @@
 | צינור יומי | `pipeline/` | GitHub Actions, פעם ביום (`.github/workflows/daily.yml`) |
 | נקודת קצה לניתוח + אחסון הנתונים | `worker/` | Cloudflare Worker: `https://daily-four-analyze.daily-four-worker.workers.dev` |
 | ארכיון (JSON) | `public/` | נשמר גם ב-repo |
-| האפליקציה | `app/` | Android (Expo) *(שלב 3)* |
+| האפליקציה | `app/` | Android (Expo). APK נבנה ב-GitHub Actions (`android.yml`) ומתפרסם ב-Releases |
 | קוד משותף (schema, לקוח Gemini) | `shared/` | — |
 
 ## קבצים שאפשר לערוך בלי לגעת בקוד
@@ -20,7 +20,7 @@
 ## פקודות
 ```bash
 npm install
-npm test                 # בדיקות אוטומטיות
+npm test                 # בדיקות אוטומטיות (כולל app/test)
 npm run feeds:check      # דוח מצב פידים -> public/feeds-report.md
 GEMINI_API_KEY=... npm run pipeline   # ריצה מלאה -> public/data/YYYY-MM-DD.json
 ```
@@ -37,7 +37,8 @@ GEMINI_API_KEY=... npm run pipeline   # ריצה מלאה -> public/data/YYYY-MM
 | `GET /pub/latest.json`, `/pub/index.json`, `/pub/data/YYYY-MM-DD.json`, `/pub/lenses.json` | ציבורי | הנתונים לאפליקציה |
 | `POST /analyze` `{storyId, lensIds, depth}` | טוקן אישי של האפליקציה | ניתוח לפי דרישה, עם cache, הגבלת קצב ותקרה יומית |
 | `POST /publish`, `POST /llm` | OIDC של GitHub Actions | לשימוש הצינור בלבד |
-| `GET/POST /setup?code=...` | קוד הגדרה | הדבקת מפתח Gemini |
+| `GET/POST /setup?code=...` | קוד הגדרה | הדבקת מפתח Gemini; `&pair=1` = דף צימוד האפליקציה (קישור `dailyfour://pair?token=`) |
+| `POST /prefs` `{disabledSources}` | טוקן אישי | מקורות שהמשתמש השבית; הצינור קורא `/pub/prefs.json` |
 | `GET /health` | ציבורי | מצב (כולל האם מוגדר מפתח) |
 
 ## הצינור, בקצרה

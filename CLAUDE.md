@@ -3,7 +3,7 @@
 אפליקציית חדשות אישית: 4 ידיעות ביום בעברית + ניתוח לפי דרישה. המשתמש אינו מפתח: הסבר כל פעולה ידנית צעד אחר צעד, ותקשר בעברית.
 
 ## מבנה
-npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צינור יומי, tsx), `worker/` (Cloudflare Worker לניתוח), `app/` (Expo).
+npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צינור יומי, tsx), `worker/` (Cloudflare Worker לניתוח). `app/` (Expo SDK 58, expo-router, מחוץ ל-workspaces, package-lock משלו).
 הגדרות לעריכה: `config/sources.json`, `config/lenses.json`, `config/config.json`.
 
 ## כללים
@@ -14,8 +14,15 @@ npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צי�
 - לא להוסיף עובדות שלא במקורות. `singleSource` מסמן ידיעה ממקור יחיד.
 - שינוי לא תואם ב-`DayFile` => להעלות `DAY_SCHEMA_VERSION`.
 
+## אפליקציה (`app/`)
+- RTL: `forcesRTL` בתוסף expo-localization + `I18nManager.forceRTL`. לא לקבוע `textAlign: right` (ב-Android RTL זה מתהפך); צד "התחלה" דרך `startSide` ב-`theme.ts`.
+- `src/lib/types.ts` משכפל את ה-schema מ-`shared` (האפליקציה לא תלויה ב-zod). שינוי ב-`DayFile` => לעדכן גם שם.
+- docs.expo.dev חסום בענן: לקרוא את קבצי `.d.ts` ב-node_modules. פקודות expo עם `EXPO_OFFLINE=1`.
+- APK: `.github/workflows/android.yml` (prebuild + gradle, בלי EAS, arm64 בלבד). `android/` נוצר ולא נשמר ב-git.
+- צימוד: דף `/setup?code=...&pair=1` מוביל ל-`dailyfour://pair?token=...`.
+
 ## בדיקות
-`npm test` (vitest). לפני commit: `npx -p typescript@5.9 tsc --noEmit -p pipeline`.
+`npm test` (vitest, כולל `app/test`). לאפליקציה: `cd app && npx tsc --noEmit -p .`. לפני commit: `npx -p typescript@5.9 tsc --noEmit -p pipeline`.
 בסביבת הענן של Claude: `NODE_USE_ENV_PROXY=1`, ו-`GEMINI_API_KEY=proxy-injected` (ה-proxy מזריק את המפתח בכותרת x-goog-api-key).
 
 ## ריצה יומית של החדשות

@@ -7,9 +7,10 @@
     "worker"
   ],
   "scripts": {
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:app",
     "pipeline": "npm run start -w pipeline",
     "feeds:check": "npm run feeds -w pipeline",
-    "test:drills": "node --test \"drills-test/*.test.js\""
+    "test:drills": "node --test \"drills-test/*.test.js\"",
+    "test:app": "vitest run --dir app/test"
   }
 }

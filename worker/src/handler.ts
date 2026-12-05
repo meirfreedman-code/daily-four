@@ -4,7 +4,7 @@ import {
 } from "@daily-four/shared";
 import { SYSTEM, buildAnalysisPrompt, autoLenses, type AnalysisSettings } from "./prompt.js";
 import { verifyGithubOidc } from "./oidc.js";
-import { setupPage } from "./setup.js";
+import { pairPage, setupPage } from "./setup.js";
 
 /** תת-קבוצה של Cloudflare KV שאנחנו משתמשים בה (קל לזייף בבדיקות) */
 export interface KV {
@@ -49,7 +49,7 @@ const SETTINGS: AnalysisSettings = { minWords: 250, maxWords: 400, deepMaxWords:
 const KEY_SLOT = "secret:gemini_api_key";
 const PUB = "pub:";
 /** נתיבים שמותר לפרסם */
-const PUB_PATH = /^(latest\.json|index\.json|lenses\.json|sources\.json|feeds-report\.json|feeds-report\.md|data\/\d{4}-\d{2}-\d{2}\.json)$/;
+const PUB_PATH = /^(latest\.json|index\.json|lenses\.json|sources\.json|feeds-report\.json|feeds-report\.md|prefs\.json|data\/\d{4}-\d{2}-\d{2}\.json)$/;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -123,6 +123,7 @@ export async function handle(req: Request, env: Env, deps: Deps): Promise<Respon
   if (p === "/publish" && req.method === "POST") return handlePublish(req, env, deps);
   if (p === "/llm" && req.method === "POST") return handleLlm(req, env, deps);
   if (p === "/analyze" && req.method === "POST") return handleAnalyze(req, env, deps);
+  if (p === "/prefs" && req.method === "POST") return handlePrefs(req, env);
   return error(404, "not_found", "נתיב לא קיים");
 }
 
@@ -147,12 +148,29 @@ async function handlePublish(req: Request, env: Env, deps: Deps): Promise<Respon
     return error(400, "bad_request", "צריך {files: {path: content}}");
   }
   for (const [path, content] of Object.entries(files)) {
-    if (!PUB_PATH.test(path) || typeof content !== "string") return error(400, "bad_path", `נתיב לא מורשה: ${path}`);
+    if (!PUB_PATH.test(path) || path === "prefs.json" || typeof content !== "string") return error(400, "bad_path", `נתיב לא מורשה: ${path}`);
     if (/^data\/|^latest\.json$/.test(path) && !DayFile.safeParse(JSON.parse(content)).success) return error(400, "bad_schema", `${path} לא תואם ל-schema`);
     if (path === "lenses.json" && !LensesFile.safeParse(JSON.parse(content)).success) return error(400, "bad_schema", "lenses.json לא תקין");
   }
   for (const [path, content] of Object.entries(files)) await env.CACHE.put(PUB + path, content);
   return json({ ok: true, saved: Object.keys(files) });
+}
+
+// ---------- העדפות מהאפליקציה (מקורות מושבתים), נקראות ע"י הצינור ----------
+
+async function handlePrefs(req: Request, env: Env): Promise<Response> {
+  if (!safeEqual(bearer(req), env.APP_TOKEN)) return error(401, "unauthorized", "טוקן שגוי");
+  let disabled: unknown;
+  try {
+    disabled = ((await req.json()) as { disabledSources?: unknown }).disabledSources;
+  } catch {
+    disabled = undefined;
+  }
+  if (!Array.isArray(disabled) || disabled.length > 100 || !disabled.every((x) => typeof x === "string" && /^[a-z0-9-]{1,40}$/.test(x)))
+    return error(400, "bad_request", "צריך {disabledSources: [מזהי מקורות]}");
+  const prefs = { disabledSources: [...new Set(disabled as string[])].sort(), updatedAt: new Date().toISOString() };
+  await env.CACHE.put(PUB + "prefs.json", JSON.stringify(prefs));
+  return json({ ok: true, ...prefs });
 }
 
 // ---------- מודל עבור הצינור היומי ----------
@@ -260,7 +278,9 @@ async function handleSetup(req: Request, env: Env, deps: Deps, url: URL): Promis
   const code = url.searchParams.get("code") ?? "";
   if (!env.SETUP_CODE || !safeEqual(code, env.SETUP_CODE)) return html(setupPage({ state: "bad_code" }), 403);
   const hasKey = !!(await geminiKey(env));
-  if (req.method === "GET") return html(setupPage({ state: hasKey ? "has_key" : "form", code }));
+  const pairUrl = env.APP_TOKEN ? `${url.origin}/setup?code=${encodeURIComponent(code)}&pair=1` : undefined;
+  if (url.searchParams.get("pair") === "1") return html(pairPage(env.APP_TOKEN));
+  if (req.method === "GET") return html(setupPage({ state: hasKey ? "has_key" : "form", code, pairUrl }));
   if (req.method !== "POST") return html(setupPage({ state: "form", code }), 405);
 
   const form = await req.formData();
@@ -270,5 +290,5 @@ async function handleSetup(req: Request, env: Env, deps: Deps, url: URL): Promis
   const check = await deps.fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
   if (!check.ok) return html(setupPage({ state: "form", code, error: `Google דחתה את המפתח (${check.status}). כדאי להעתיק אותו שוב מ-aistudio.google.com/apikey.` }), 400);
   await env.CACHE.put(KEY_SLOT, key);
-  return html(setupPage({ state: "saved" }));
+  return html(setupPage({ state: "saved", code, pairUrl }));
 }
