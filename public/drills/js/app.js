@@ -376,14 +376,21 @@ async function shareText() {
 async function recordVideo() {
   closeSheet(false);
   stopPlay();
+  let out;
   try {
-    toast('מקליט… 0%', 60000);
-    const { blob, filename } = await exportVideo(S.drill, (f) => toast(`מקליט… ${Math.round(f * 100)}%`, 60000));
-    toast('הווידאו מוכן');
-    await shareOrDownload(blob, filename, S.drill.name);
+    toast('מכין וידאו… 0%', 60000);
+    out = await exportVideo(S.drill, (f) => toast(`מכין וידאו… ${Math.round(f * 100)}%`, 60000));
   } catch {
-    toast('הקלטת הווידאו נכשלה');
+    toast('יצירת הווידאו נכשלה');
+    return;
   }
+  const secs = Math.round(totalDuration(S.drill) / 1000);
+  toast('הווידאו מוכן');
+  // השיתוף בלחיצה נפרדת: הטלפון מאשר שיתוף קובץ רק מיד אחרי לחיצה
+  showSheet(`הווידאו מוכן (${secs} שניות)`, [[
+    { label: '📤 שתף את הווידאו', cls: 'on', onClick: async () => { closeSheet(false); await shareOrDownload(out.blob, out.filename, S.drill.name); } },
+    { label: 'סגור', onClick: () => closeSheet(false) },
+  ]]);
 }
 
 // ---------- אנימציה ----------

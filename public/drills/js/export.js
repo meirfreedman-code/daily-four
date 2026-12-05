@@ -111,7 +111,12 @@ export function exportJson(drill) {
   return shareOrDownload(blob, `${safeName(drill.name)}.drill.json`, drill.name);
 }
 
-export function videoSupport() {
+// ---------- וידאו ----------
+// עדיף: קידוד פריים-אחר-פריים ל-MP4 תקני (WebCodecs + mp4-muxer). מהיר מזמן אמת, עם אורך נכון בקובץ,
+// כך שוואטסאפ ואפליקציות אחרות לא קוטעות אותו. גיבוי: MediaRecorder בזמן אמת (דפדפנים ישנים).
+const V = { W: 720, H: 752, top: 70, fps: 30 };
+
+function recorderType() {
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
   for (const t of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
     if (MediaRecorder.isTypeSupported(t)) return t;
@@ -119,46 +124,94 @@ export function videoSupport() {
   return null;
 }
 
-// מקליט את האנימציה בזמן אמת לקנבס נסתר
-export function exportVideo(drill, onProgress) {
-  const type = videoSupport();
-  if (!type) return Promise.reject(new Error('no-video'));
-  const W = 720, top = 70;
-  const H = Math.round((W * VIEW.h) / VIEW.w + top) & ~1;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
-  const total = totalDuration(drill);
+export function videoSupport() {
+  return typeof VideoEncoder !== 'undefined' || !!recorderType();
+}
 
+function makeVideoCanvas(drill) {
+  const c = document.createElement('canvas');
+  c.width = V.W; c.height = V.H;
+  const ctx = c.getContext('2d');
   const draw = (t) => {
     const f = frameAt(drill, t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, V.W, V.H);
     ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#16213e';
     ctx.font = `bold 30px ${FONT}`;
-    ctx.fillText(drill.name || 'תרגיל', W - 20, top / 2);
+    ctx.fillText(drill.name || 'תרגיל', V.W - 20, V.top / 2);
     ctx.textAlign = 'left';
     ctx.font = `26px ${FONT}`;
-    ctx.fillText(`שלב ${f.phase + 1}`, 20, top / 2);
-    fitTransform(ctx, 0, top, W, H - top);
+    ctx.fillText(`שלב ${f.phase + 1}`, 20, V.top / 2);
+    fitTransform(ctx, 0, V.top, V.W, V.H - V.top);
     drawCourt(ctx);
     drawDrill(ctx, drill, { mode: 'clean', phase: f.phase, anim: { pos: f.pos, ball: f.ball, lineAlpha: 0.3 } });
   };
+  return { c, draw };
+}
 
+async function pickAvcConfig() {
+  if (typeof VideoEncoder === 'undefined') return null;
+  for (const codec of ['avc1.42001f', 'avc1.4d001f', 'avc1.640028', 'avc1.42002a']) {
+    for (const hw of ['prefer-hardware', 'no-preference', 'prefer-software']) {
+      const cfg = { codec, width: V.W, height: V.H, bitrate: 2_500_000, framerate: V.fps, hardwareAcceleration: hw, avc: { format: 'avc' } };
+      try {
+        const r = await VideoEncoder.isConfigSupported(cfg);
+        if (r.supported) return r.config || cfg;
+      } catch { /* ננסה את הבא */ }
+    }
+  }
+  return null;
+}
+
+export async function encodeMp4(drill, onProgress) {
+  const cfg = await pickAvcConfig();
+  if (!cfg) return null;
+  const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.js');
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: 'avc', width: V.W, height: V.H, frameRate: V.fps },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
+  let failure = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failure = e; } });
+  enc.configure(cfg);
+  const { c, draw } = makeVideoCanvas(drill);
+  const total = totalDuration(drill);
+  const frames = Math.ceil((total / 1000) * V.fps) + 1;
+  const us = 1e6 / V.fps;
+  for (let i = 0; i < frames; i++) {
+    if (failure) throw failure;
+    draw((i * 1000) / V.fps);
+    const frame = new VideoFrame(c, { timestamp: Math.round(i * us), duration: Math.round(us) });
+    enc.encode(frame, { keyFrame: i % (V.fps * 2) === 0 });
+    frame.close();
+    while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 5));
+    if (onProgress && i % 5 === 0) onProgress(i / frames);
+  }
+  await enc.flush();
+  enc.close();
+  if (failure) throw failure;
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+// גיבוי: הקלטה בזמן אמת
+function recordRealtime(drill, onProgress) {
+  const type = recorderType();
+  if (!type) return Promise.reject(new Error('no-video'));
+  const { c, draw } = makeVideoCanvas(drill);
+  const total = totalDuration(drill);
   return new Promise((resolve, reject) => {
     draw(0);
-    const stream = c.captureStream(30);
+    const stream = c.captureStream(V.fps);
     let rec;
     try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2_500_000 }); } catch (e) { reject(e); return; }
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = () => {
-      const blob = new Blob(chunks, { type: type.split(';')[0] });
-      const ext = type.includes('mp4') ? 'mp4' : 'webm';
-      resolve({ blob, filename: `${safeName(drill.name)}.${ext}` });
-    };
+    rec.onstop = () => resolve(new Blob(chunks, { type: type.split(';')[0] }));
     rec.onerror = (e) => reject(e.error || e);
     rec.start(250);
     const t0 = performance.now();
@@ -167,8 +220,16 @@ export function exportVideo(drill, onProgress) {
       draw(Math.min(t, total));
       if (onProgress) onProgress(Math.min(1, t / total));
       if (t < total) requestAnimationFrame(tick);
-      else setTimeout(() => rec.stop(), 150);
+      else setTimeout(() => rec.stop(), 300);
     };
     requestAnimationFrame(tick);
   });
+}
+
+export async function exportVideo(drill, onProgress) {
+  let blob = null;
+  try { blob = await encodeMp4(drill, onProgress); } catch { blob = null; }
+  if (!blob) blob = await recordRealtime(drill, onProgress);
+  const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+  return { blob, filename: `${safeName(drill.name)}.${ext}` };
 }
