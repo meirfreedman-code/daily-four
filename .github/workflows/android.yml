@@ -46,7 +46,8 @@ jobs:
         env:
           CI: "1"
 
-      - name: בניית APK (arm64 בלבד: מתאים לכל טלפון מודרני וקטן פי 3)
+      # arm64 בלבד: מתאים לכל טלפון מודרני, והקובץ קטן פי 3
+      - name: בניית APK
         working-directory: app/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
 
