@@ -18,6 +18,9 @@ npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צי�
 `npm test` (vitest). לפני commit: `npx -p typescript@5.9 tsc --noEmit -p pipeline`.
 בסביבת הענן של Claude: `NODE_USE_ENV_PROXY=1`, ו-`GEMINI_API_KEY=proxy-injected` (ה-proxy מזריק את המפתח בכותרת x-goog-api-key).
 
+## ריצה יומית של החדשות
+משימה מתוזמנת של Claude מריצה כל בוקר את `scripts/daily-cloud.sh`: הצינור עם המפתח שה-proxy מזריק, פרסום ל-KV של ה-Worker (`scripts/publish-kv.mjs`, מפתחות `pub:`), ו-commit של הארכיון ל-main. ה-cron ב-GitHub כבוי.
+
 ## אפליקציית התרגילים (`public/drills/`)
 פרויקט נפרד באותו repo: PWA סטטי לשרטוט תרגילי כדורסל. JavaScript רגיל (ES modules) בלי build ובלי תלויות, בלי AI ובלי שרת.
 - מתפרסם ל-`https://drills-board.daily-four-worker.workers.dev` (Cloudflare Worker שמכיל את הקבצים, `drills-deploy/`). GitHub Pages לא מופעל ב-repo, וה-proxy בענן חוסם העלאת assets, לכן הקבצים מוטמעים בקוד ה-Worker (`build.mjs`).
