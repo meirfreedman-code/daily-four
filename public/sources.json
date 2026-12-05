@@ -41,7 +41,7 @@
   },
   {
     "id": "kan",
-    "name": "כאן חדשות",
+    "name": "כאן חדשות (דרך Google News)",
     "lean": "שידור ציבורי",
     "lang": "he",
     "region": "israel",
@@ -57,7 +57,7 @@
   },
   {
     "id": "makorrishon",
-    "name": "מקור ראשון",
+    "name": "מקור ראשון (דרך Google News)",
     "lean": "ימין / דתי-לאומי",
     "lang": "he",
     "region": "israel",
@@ -81,7 +81,7 @@
   },
   {
     "id": "bhol",
-    "name": "בחדרי חרדים",
+    "name": "בחדרי חרדים (דרך Google News)",
     "lean": "חרדי",
     "lang": "he",
     "region": "israel",
@@ -97,7 +97,7 @@
   },
   {
     "id": "mekomit",
-    "name": "שיחה מקומית",
+    "name": "שיחה מקומית (דרך Google News)",
     "lean": "שמאל",
     "lang": "he",
     "region": "israel",
@@ -105,7 +105,7 @@
   },
   {
     "id": "zman",
-    "name": "זמן ישראל",
+    "name": "זמן ישראל (דרך Google News)",
     "lean": "עצמאי / מרכז",
     "lang": "he",
     "region": "israel",
@@ -121,7 +121,7 @@
   },
   {
     "id": "calcalist",
-    "name": "כלכליסט",
+    "name": "כלכליסט (דרך Google News)",
     "lean": "כלכלי",
     "lang": "he",
     "region": "israel",
@@ -153,7 +153,7 @@
   },
   {
     "id": "wsj-world",
-    "name": "Wall Street Journal",
+    "name": "Wall Street Journal (דרך Google News)",
     "lean": "מרכז-ימין (ארה\"ב)",
     "lang": "en",
     "region": "international",
@@ -185,7 +185,7 @@
   },
   {
     "id": "spectator",
-    "name": "The Spectator",
+    "name": "The Spectator (דרך Google News)",
     "lean": "ימין שמרני (בריטניה)",
     "lang": "en",
     "region": "international",
@@ -273,7 +273,7 @@
   },
   {
     "id": "alarabiya",
-    "name": "אל-ערבייה",
+    "name": "אל-ערבייה (דרך Google News)",
     "lean": "סעודי / ממסדי",
     "lang": "ar",
     "region": "regional",

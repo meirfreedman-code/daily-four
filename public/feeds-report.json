@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-05T23:27:03.223Z",
+  "checkedAt": "2026-12-05T23:33:16.693Z",
   "results": [
     {
       "sourceId": "ynet",
@@ -8,7 +8,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 25,
-      "ms": 124,
+      "ms": 471,
       "httpStatus": 200,
       "newestAt": "2026-12-05T23:04:34.000Z"
     },
@@ -19,7 +19,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 25,
-      "ms": 250,
+      "ms": 598,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:25:07.000Z"
     },
@@ -27,12 +27,11 @@
       "sourceId": "walla",
       "name": "וואלה",
       "url": "https://rss.walla.co.il/feed/1",
-      "ok": true,
-      "itemCount": 30,
-      "recentCount": 11,
-      "ms": 978,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T22:22:59.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 1019,
+      "error": "fetch failed"
     },
     {
       "sourceId": "n12",
@@ -41,7 +40,7 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 3,
-      "ms": 675,
+      "ms": 447,
       "httpStatus": 200,
       "newestAt": "2026-12-05T16:39:00.000Z"
     },
@@ -52,20 +51,19 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 20,
-      "ms": 1228,
+      "ms": 1175,
       "httpStatus": 200,
-      "newestAt": "2026-12-05T18:09:33.000Z"
+      "newestAt": "2026-12-05T23:29:46.000Z"
     },
     {
       "sourceId": "kan",
       "name": "כאן חדשות (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Akan.org.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
-      "ok": true,
-      "itemCount": 78,
-      "recentCount": 25,
-      "ms": 660,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T22:42:18.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 239,
+      "error": "fetch failed"
     },
     {
       "sourceId": "israelhayom",
@@ -74,20 +72,19 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 25,
-      "ms": 646,
+      "ms": 383,
       "httpStatus": 200,
-      "newestAt": "2026-12-05T22:08:10.000Z"
+      "newestAt": "2026-12-05T23:28:01.000Z"
     },
     {
       "sourceId": "makorrishon",
       "name": "מקור ראשון (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Amakorrishon.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
-      "ok": true,
-      "itemCount": 36,
-      "recentCount": 24,
-      "ms": 436,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T21:06:16.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 285,
+      "error": "fetch failed"
     },
     {
       "sourceId": "srugim",
@@ -96,7 +93,7 @@
       "ok": true,
       "itemCount": 50,
       "recentCount": 25,
-      "ms": 1708,
+      "ms": 550,
       "httpStatus": 200,
       "newestAt": "2026-12-05T20:19:50.000Z"
     },
@@ -107,7 +104,7 @@
       "ok": true,
       "itemCount": 50,
       "recentCount": 25,
-      "ms": 1125,
+      "ms": 436,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:01:05.000Z"
     },
@@ -115,12 +112,11 @@
       "sourceId": "bhol",
       "name": "בחדרי חרדים (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Abhol.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
-      "ok": true,
-      "itemCount": 59,
-      "recentCount": 25,
-      "ms": 254,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T23:06:36.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 230,
+      "error": "fetch failed"
     },
     {
       "sourceId": "haaretz",
@@ -129,7 +125,7 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 19,
-      "ms": 270,
+      "ms": 475,
       "httpStatus": 200,
       "newestAt": "2026-12-05T21:07:56.000Z"
     },
@@ -140,20 +136,18 @@
       "ok": false,
       "itemCount": 0,
       "recentCount": 0,
-      "ms": 156,
-      "httpStatus": 200,
-      "error": "הפיד ריק"
+      "ms": 26,
+      "error": "fetch failed"
     },
     {
       "sourceId": "zman",
       "name": "זמן ישראל (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Azman.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
-      "ok": true,
-      "itemCount": 58,
-      "recentCount": 25,
-      "ms": 208,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T21:33:48.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 27,
+      "error": "fetch failed"
     },
     {
       "sourceId": "globes",
@@ -162,7 +156,7 @@
       "ok": true,
       "itemCount": 15,
       "recentCount": 15,
-      "ms": 386,
+      "ms": 506,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:33:00.000Z"
     },
@@ -170,12 +164,11 @@
       "sourceId": "calcalist",
       "name": "כלכליסט (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Acalcalist.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
-      "ok": true,
-      "itemCount": 23,
-      "recentCount": 23,
-      "ms": 181,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T21:38:00.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 317,
+      "error": "fetch failed"
     },
     {
       "sourceId": "themarker",
@@ -184,7 +177,7 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 13,
-      "ms": 260,
+      "ms": 389,
       "httpStatus": 200,
       "newestAt": "2026-12-05T19:49:27.000Z"
     },
@@ -192,210 +185,191 @@
       "sourceId": "bbc-world",
       "name": "BBC News",
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-      "ok": true,
-      "itemCount": 23,
-      "recentCount": 22,
-      "ms": 68,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T23:09:51.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 273,
+      "error": "fetch failed"
     },
     {
       "sourceId": "reuters",
       "name": "Reuters (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site:reuters.com+when:1d&hl=en-US&gl=US&ceid=US:en",
-      "ok": true,
-      "itemCount": 99,
-      "recentCount": 25,
-      "ms": 30,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T21:42:29.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 249,
+      "error": "fetch failed"
     },
     {
       "sourceId": "wsj-world",
       "name": "Wall Street Journal (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Awsj.com%20when%3A1d&hl=en-US&gl=US&ceid=US:en",
-      "ok": true,
-      "itemCount": 100,
-      "recentCount": 25,
-      "ms": 401,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T23:14:42.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 226,
+      "error": "fetch failed"
     },
     {
       "sourceId": "ft-world",
       "name": "Financial Times",
       "url": "https://www.ft.com/world?format=rss",
-      "ok": true,
-      "itemCount": 25,
-      "recentCount": 25,
-      "ms": 336,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T21:31:08.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 28,
+      "error": "fetch failed"
     },
     {
       "sourceId": "economist",
       "name": "The Economist",
       "url": "https://www.economist.com/international/rss.xml",
-      "ok": true,
-      "itemCount": 300,
+      "ok": false,
+      "itemCount": 0,
       "recentCount": 0,
-      "ms": 150,
-      "httpStatus": 200,
-      "newestAt": "2026-12-03T10:09:55.000Z"
+      "ms": 37,
+      "error": "fetch failed"
     },
     {
       "sourceId": "telegraph",
       "name": "The Telegraph",
       "url": "https://www.telegraph.co.uk/news/rss.xml",
-      "ok": true,
-      "itemCount": 120,
+      "ok": false,
+      "itemCount": 0,
       "recentCount": 0,
-      "ms": 544,
-      "httpStatus": 200,
-      "newestAt": "2026-12-01T00:39:47.000Z"
+      "ms": 27,
+      "error": "fetch failed"
     },
     {
       "sourceId": "spectator",
       "name": "The Spectator (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Aspectator.co.uk%20when%3A1d&hl=en-US&gl=US&ceid=US:en",
-      "ok": true,
-      "itemCount": 1,
-      "recentCount": 1,
-      "ms": 168,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T05:15:48.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 278,
+      "error": "fetch failed"
     },
     {
       "sourceId": "thefp",
       "name": "The Free Press",
       "url": "https://www.thefp.com/feed",
-      "ok": true,
-      "itemCount": 20,
-      "recentCount": 8,
-      "ms": 109,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T11:00:30.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 36,
+      "error": "fetch failed"
     },
     {
       "sourceId": "fox-world",
       "name": "Fox News",
       "url": "https://moxie.foxnews.com/google-publisher/world.xml",
-      "ok": true,
-      "itemCount": 25,
-      "recentCount": 9,
-      "ms": 70,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T20:18:25.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 287,
+      "error": "fetch failed"
     },
     {
       "sourceId": "nyt-world",
       "name": "New York Times",
       "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
-      "ok": true,
-      "itemCount": 58,
-      "recentCount": 19,
-      "ms": 63,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T22:08:10.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 234,
+      "error": "fetch failed"
     },
     {
       "sourceId": "guardian-world",
       "name": "The Guardian",
       "url": "https://www.theguardian.com/world/rss",
-      "ok": true,
-      "itemCount": 45,
-      "recentCount": 25,
-      "ms": 44,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T22:36:01.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 222,
+      "error": "fetch failed"
     },
     {
       "sourceId": "foreignaffairs",
       "name": "Foreign Affairs",
       "url": "https://www.foreignaffairs.com/rss.xml",
-      "ok": true,
-      "itemCount": 20,
+      "ok": false,
+      "itemCount": 0,
       "recentCount": 0,
-      "ms": 113,
-      "httpStatus": 200,
-      "newestAt": "2026-12-04T09:00:00.000Z"
+      "ms": 39,
+      "error": "fetch failed"
     },
     {
       "sourceId": "foreignpolicy",
       "name": "Foreign Policy",
       "url": "https://foreignpolicy.com/feed/",
-      "ok": true,
-      "itemCount": 25,
-      "recentCount": 5,
-      "ms": 113,
-      "httpStatus": 200,
-      "newestAt": "2026-12-04T22:24:32.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 26,
+      "error": "fetch failed"
     },
     {
       "sourceId": "jpost",
       "name": "Jerusalem Post",
       "url": "https://www.jpost.com/rss/rssfeedsfrontpage.aspx",
-      "ok": true,
-      "itemCount": 25,
-      "recentCount": 19,
-      "ms": 125,
-      "httpStatus": 200,
-      "newestAt": "2026-12-06T00:21:19.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 42,
+      "error": "fetch failed"
     },
     {
       "sourceId": "lefigaro",
       "name": "Le Figaro",
       "url": "https://www.lefigaro.fr/rss/figaro_international.xml",
-      "ok": true,
-      "itemCount": 20,
-      "recentCount": 8,
-      "ms": 145,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T20:00:00.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 25,
+      "error": "fetch failed"
     },
     {
       "sourceId": "welt",
       "name": "Die Welt",
       "url": "https://www.welt.de/feeds/section/politik/ausland.rss",
-      "ok": true,
-      "itemCount": 30,
-      "recentCount": 12,
-      "ms": 501,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T18:28:56.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 277,
+      "error": "fetch failed"
     },
     {
       "sourceId": "nzz",
       "name": "NZZ",
       "url": "https://www.nzz.ch/international.rss",
-      "ok": true,
-      "itemCount": 68,
-      "recentCount": 15,
-      "ms": 140,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T19:55:46.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 278,
+      "error": "fetch failed"
     },
     {
       "sourceId": "alarabiya",
       "name": "אל-ערבייה (דרך Google News)",
       "url": "https://news.google.com/rss/search?q=site%3Aalarabiya.net%20when%3A1d&hl=ar&gl=EG&ceid=EG:ar",
-      "ok": true,
-      "itemCount": 100,
-      "recentCount": 25,
-      "ms": 481,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T22:52:16.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 28,
+      "error": "fetch failed"
     },
     {
       "sourceId": "aawsat",
       "name": "אל-שרק אל-אווסט",
       "url": "https://english.aawsat.com/feed",
-      "ok": true,
-      "itemCount": 300,
-      "recentCount": 25,
-      "ms": 131,
-      "httpStatus": 200,
-      "newestAt": "2026-12-05T17:37:05.000Z"
+      "ok": false,
+      "itemCount": 0,
+      "recentCount": 0,
+      "ms": 29,
+      "error": "fetch failed"
     }
   ]
 }
