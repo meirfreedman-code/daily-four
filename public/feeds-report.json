@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-05T23:25:49.105Z",
+  "checkedAt": "2026-12-05T23:27:03.223Z",
   "results": [
     {
       "sourceId": "ynet",
@@ -8,7 +8,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 25,
-      "ms": 234,
+      "ms": 124,
       "httpStatus": 200,
       "newestAt": "2026-12-05T23:04:34.000Z"
     },
@@ -19,7 +19,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 25,
-      "ms": 187,
+      "ms": 250,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:25:07.000Z"
     },
@@ -30,7 +30,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 11,
-      "ms": 931,
+      "ms": 978,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:22:59.000Z"
     },
@@ -41,7 +41,7 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 3,
-      "ms": 1090,
+      "ms": 675,
       "httpStatus": 200,
       "newestAt": "2026-12-05T16:39:00.000Z"
     },
@@ -52,20 +52,20 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 20,
-      "ms": 1156,
+      "ms": 1228,
       "httpStatus": 200,
       "newestAt": "2026-12-05T18:09:33.000Z"
     },
     {
       "sourceId": "kan",
-      "name": "כאן חדשות",
-      "url": "https://www.kan.org.il/rss/",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 1041,
-      "httpStatus": 404,
-      "error": "HTTP 404"
+      "name": "כאן חדשות (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Akan.org.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
+      "ok": true,
+      "itemCount": 78,
+      "recentCount": 25,
+      "ms": 660,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T22:42:18.000Z"
     },
     {
       "sourceId": "israelhayom",
@@ -74,20 +74,20 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 25,
-      "ms": 421,
+      "ms": 646,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:08:10.000Z"
     },
     {
       "sourceId": "makorrishon",
-      "name": "מקור ראשון",
-      "url": "https://www.makorrishon.co.il/feed/",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 365,
-      "httpStatus": 403,
-      "error": "HTTP 403"
+      "name": "מקור ראשון (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Amakorrishon.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
+      "ok": true,
+      "itemCount": 36,
+      "recentCount": 24,
+      "ms": 436,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T21:06:16.000Z"
     },
     {
       "sourceId": "srugim",
@@ -96,7 +96,7 @@
       "ok": true,
       "itemCount": 50,
       "recentCount": 25,
-      "ms": 286,
+      "ms": 1708,
       "httpStatus": 200,
       "newestAt": "2026-12-05T20:19:50.000Z"
     },
@@ -107,20 +107,20 @@
       "ok": true,
       "itemCount": 50,
       "recentCount": 25,
-      "ms": 111,
+      "ms": 1125,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:01:05.000Z"
     },
     {
       "sourceId": "bhol",
-      "name": "בחדרי חרדים",
-      "url": "https://www.bhol.co.il/rss/",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 104,
-      "httpStatus": 403,
-      "error": "HTTP 403"
+      "name": "בחדרי חרדים (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Abhol.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
+      "ok": true,
+      "itemCount": 59,
+      "recentCount": 25,
+      "ms": 254,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T23:06:36.000Z"
     },
     {
       "sourceId": "haaretz",
@@ -129,31 +129,31 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 19,
-      "ms": 307,
+      "ms": 270,
       "httpStatus": 200,
       "newestAt": "2026-12-05T21:07:56.000Z"
     },
     {
       "sourceId": "mekomit",
-      "name": "שיחה מקומית",
-      "url": "https://www.mekomit.co.il/feed/",
+      "name": "שיחה מקומית (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Amekomit.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
       "ok": false,
       "itemCount": 0,
       "recentCount": 0,
-      "ms": 129,
-      "httpStatus": 403,
-      "error": "HTTP 403"
+      "ms": 156,
+      "httpStatus": 200,
+      "error": "הפיד ריק"
     },
     {
       "sourceId": "zman",
-      "name": "זמן ישראל",
-      "url": "https://www.zman.co.il/feed/",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 97,
-      "httpStatus": 403,
-      "error": "HTTP 403"
+      "name": "זמן ישראל (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Azman.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
+      "ok": true,
+      "itemCount": 58,
+      "recentCount": 25,
+      "ms": 208,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T21:33:48.000Z"
     },
     {
       "sourceId": "globes",
@@ -162,20 +162,20 @@
       "ok": true,
       "itemCount": 15,
       "recentCount": 15,
-      "ms": 570,
+      "ms": 386,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:33:00.000Z"
     },
     {
       "sourceId": "calcalist",
-      "name": "כלכליסט",
-      "url": "https://www.calcalist.co.il/GeneralRSS/0,16335,L-8,00.xml",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 675,
-      "httpStatus": 404,
-      "error": "HTTP 404"
+      "name": "כלכליסט (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Acalcalist.co.il%20when%3A1d&hl=he&gl=IL&ceid=IL:he",
+      "ok": true,
+      "itemCount": 23,
+      "recentCount": 23,
+      "ms": 181,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T21:38:00.000Z"
     },
     {
       "sourceId": "themarker",
@@ -184,7 +184,7 @@
       "ok": true,
       "itemCount": 100,
       "recentCount": 13,
-      "ms": 482,
+      "ms": 260,
       "httpStatus": 200,
       "newestAt": "2026-12-05T19:49:27.000Z"
     },
@@ -195,7 +195,7 @@
       "ok": true,
       "itemCount": 23,
       "recentCount": 22,
-      "ms": 472,
+      "ms": 68,
       "httpStatus": 200,
       "newestAt": "2026-12-05T23:09:51.000Z"
     },
@@ -206,20 +206,20 @@
       "ok": true,
       "itemCount": 99,
       "recentCount": 25,
-      "ms": 679,
+      "ms": 30,
       "httpStatus": 200,
       "newestAt": "2026-12-05T21:42:29.000Z"
     },
     {
       "sourceId": "wsj-world",
-      "name": "Wall Street Journal",
-      "url": "https://feeds.a.dj.com/rss/RSSWorldNews.xml",
+      "name": "Wall Street Journal (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Awsj.com%20when%3A1d&hl=en-US&gl=US&ceid=US:en",
       "ok": true,
-      "itemCount": 20,
-      "recentCount": 0,
-      "ms": 441,
+      "itemCount": 100,
+      "recentCount": 25,
+      "ms": 401,
       "httpStatus": 200,
-      "newestAt": "2025-01-27T19:23:00.000Z"
+      "newestAt": "2026-12-05T23:14:42.000Z"
     },
     {
       "sourceId": "ft-world",
@@ -228,7 +228,7 @@
       "ok": true,
       "itemCount": 25,
       "recentCount": 25,
-      "ms": 372,
+      "ms": 336,
       "httpStatus": 200,
       "newestAt": "2026-12-05T21:31:08.000Z"
     },
@@ -239,7 +239,7 @@
       "ok": true,
       "itemCount": 300,
       "recentCount": 0,
-      "ms": 136,
+      "ms": 150,
       "httpStatus": 200,
       "newestAt": "2026-12-03T10:09:55.000Z"
     },
@@ -250,20 +250,20 @@
       "ok": true,
       "itemCount": 120,
       "recentCount": 0,
-      "ms": 396,
+      "ms": 544,
       "httpStatus": 200,
       "newestAt": "2026-12-01T00:39:47.000Z"
     },
     {
       "sourceId": "spectator",
-      "name": "The Spectator",
-      "url": "https://www.spectator.co.uk/feed",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 1121,
-      "httpStatus": 404,
-      "error": "HTTP 404"
+      "name": "The Spectator (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Aspectator.co.uk%20when%3A1d&hl=en-US&gl=US&ceid=US:en",
+      "ok": true,
+      "itemCount": 1,
+      "recentCount": 1,
+      "ms": 168,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T05:15:48.000Z"
     },
     {
       "sourceId": "thefp",
@@ -272,7 +272,7 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 8,
-      "ms": 87,
+      "ms": 109,
       "httpStatus": 200,
       "newestAt": "2026-12-05T11:00:30.000Z"
     },
@@ -283,7 +283,7 @@
       "ok": true,
       "itemCount": 25,
       "recentCount": 9,
-      "ms": 148,
+      "ms": 70,
       "httpStatus": 200,
       "newestAt": "2026-12-05T20:18:25.000Z"
     },
@@ -294,7 +294,7 @@
       "ok": true,
       "itemCount": 58,
       "recentCount": 19,
-      "ms": 93,
+      "ms": 63,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:08:10.000Z"
     },
@@ -305,7 +305,7 @@
       "ok": true,
       "itemCount": 45,
       "recentCount": 25,
-      "ms": 88,
+      "ms": 44,
       "httpStatus": 200,
       "newestAt": "2026-12-05T22:36:01.000Z"
     },
@@ -316,7 +316,7 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 0,
-      "ms": 111,
+      "ms": 113,
       "httpStatus": 200,
       "newestAt": "2026-12-04T09:00:00.000Z"
     },
@@ -327,7 +327,7 @@
       "ok": true,
       "itemCount": 25,
       "recentCount": 5,
-      "ms": 82,
+      "ms": 113,
       "httpStatus": 200,
       "newestAt": "2026-12-04T22:24:32.000Z"
     },
@@ -338,7 +338,7 @@
       "ok": true,
       "itemCount": 25,
       "recentCount": 19,
-      "ms": 167,
+      "ms": 125,
       "httpStatus": 200,
       "newestAt": "2026-12-06T00:21:19.000Z"
     },
@@ -349,7 +349,7 @@
       "ok": true,
       "itemCount": 20,
       "recentCount": 8,
-      "ms": 423,
+      "ms": 145,
       "httpStatus": 200,
       "newestAt": "2026-12-05T20:00:00.000Z"
     },
@@ -360,7 +360,7 @@
       "ok": true,
       "itemCount": 30,
       "recentCount": 12,
-      "ms": 420,
+      "ms": 501,
       "httpStatus": 200,
       "newestAt": "2026-12-05T18:28:56.000Z"
     },
@@ -371,20 +371,20 @@
       "ok": true,
       "itemCount": 68,
       "recentCount": 15,
-      "ms": 247,
+      "ms": 140,
       "httpStatus": 200,
       "newestAt": "2026-12-05T19:55:46.000Z"
     },
     {
       "sourceId": "alarabiya",
-      "name": "אל-ערבייה",
-      "url": "https://www.alarabiya.net/feed/rss2/ar.xml",
-      "ok": false,
-      "itemCount": 0,
-      "recentCount": 0,
-      "ms": 203,
-      "httpStatus": 403,
-      "error": "HTTP 403"
+      "name": "אל-ערבייה (דרך Google News)",
+      "url": "https://news.google.com/rss/search?q=site%3Aalarabiya.net%20when%3A1d&hl=ar&gl=EG&ceid=EG:ar",
+      "ok": true,
+      "itemCount": 100,
+      "recentCount": 25,
+      "ms": 481,
+      "httpStatus": 200,
+      "newestAt": "2026-12-05T22:52:16.000Z"
     },
     {
       "sourceId": "aawsat",
@@ -393,7 +393,7 @@
       "ok": true,
       "itemCount": 300,
       "recentCount": 25,
-      "ms": 242,
+      "ms": 131,
       "httpStatus": 200,
       "newestAt": "2026-12-05T17:37:05.000Z"
     }
