@@ -4,7 +4,9 @@ import type { Lens, Story } from "./types";
  * "בחר בשבילי": אם הוגדרו מישורים מועדפים ויש חפיפה עם ההצעות לידיעה, בוחרים מהם
  * (עד אחד מרכזי ואחד עמוק). אחרת "auto" והשרת בוחר (מרכזי ראשון + עמוק).
  */
-export function pickForMe(story: Story, preferred: string[], lenses: Lens[]): string[] {
+export function pickForMe(story: Story, preferred: string[], lenses: Lens[], canCreate = true): string[] {
+  // בלי חיבור לשרת רק "auto" מוכן מראש
+  if (!canCreate) return ["auto"];
   const suggested = story.lensSuggestions.map((s) => s.lensId);
   const pref = suggested.filter((id) => preferred.includes(id));
   if (!pref.length) return ["auto"];

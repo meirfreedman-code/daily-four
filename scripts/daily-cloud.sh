@@ -13,6 +13,8 @@ export NODE_USE_ENV_PROXY=1 GEMINI_API_KEY=proxy-injected
 unset WORKER_URL
 npm run -s pipeline
 node scripts/publish-kv.mjs
+# ניתוחים מוכנים מראש (כל מישור מוצע + "בחר בשבילי"). כשל כאן לא מפיל את הריצה.
+(cd worker && npx tsx scripts/pregen.ts) || echo "⚠️ הכנת הניתוחים מראש נכשלה (הידיעות פורסמו)"
 
 git config user.name "daily-four-bot"
 git config user.email "daily-four-bot@users.noreply.github.com"

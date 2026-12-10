@@ -280,3 +280,23 @@ describe("צימוד והעדפות", () => {
     expect((await handle(pub, env, deps())).status).toBe(400);
   });
 });
+
+describe("ניתוחים מוכנים מראש", () => {
+  const noTok = (body: unknown) => new Request("https://w.test/analyze", { method: "POST", body: JSON.stringify(body) });
+  it("ניתוח שב-cache מוגש בלי טוקן; ניתוח חדש בלי טוקן נדחה בלי לקרוא למודל", async () => {
+    const miss = await handle(noTok({ storyId: "2026-11-25-1", lensIds: ["legal"] }), env, deps());
+    expect(miss.status).toBe(401);
+    expect((await miss.json()).error.code).toBe("not_prepared");
+    expect(calls).toHaveLength(0);
+    await handle(post({ storyId: "2026-11-25-1", lensIds: ["auto"] }), env, deps());
+    const hit = await (await handle(noTok({ storyId: "2026-11-25-1", lensIds: ["auto"] }), env, deps())).json();
+    expect(hit.cached).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+  it("בלי מפתח Gemini: הודעה ברורה ולא שגיאה טכנית", async () => {
+    env.GEMINI_API_KEY = undefined;
+    const r = await handle(post({ storyId: "2026-11-25-1", lensIds: ["legal"] }), env, { ...deps(), llm: undefined } as any);
+    expect(r.status).toBe(503);
+    expect((await r.json()).error.code).toBe("not_prepared");
+  });
+});

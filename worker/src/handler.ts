@@ -196,7 +196,11 @@ async function handleLlm(req: Request, env: Env, deps: Deps): Promise<Response> 
 // ---------- ניתוח לפי דרישה ----------
 
 async function handleAnalyze(req: Request, env: Env, deps: Deps): Promise<Response> {
-  if (!safeEqual(bearer(req), env.APP_TOKEN)) return error(401, "unauthorized", "טוקן שגוי");
+  // ניתוח שכבר נוצר (cache) מוגש גם בלי טוקן: אין בו עלות ואין בו סוד. טוקן נדרש רק ליצירת ניתוח חדש.
+  // טוקן שנשלח ושגוי נדחה מיד (כך האפליקציה בודקת צימוד).
+  const sent = bearer(req);
+  const authed = !!sent && safeEqual(sent, env.APP_TOKEN);
+  if (sent && !authed) return error(401, "unauthorized", "טוקן שגוי");
 
   let body: AnalyzeRequest;
   try {
@@ -220,9 +224,10 @@ async function handleAnalyze(req: Request, env: Env, deps: Deps): Promise<Respon
   const cacheKey = analysisCacheKey(story.id, lensIds, body.depth);
   const cached = await env.CACHE.get(cacheKey);
   if (cached) return json({ ...(JSON.parse(cached) as AnalyzeResponse), cached: true });
+  if (!authed) return error(401, "not_prepared", "הניתוח הזה לא הוכן מראש. מוכנים מראש: כל מישור שמוצע לידיעה, ו\"בחר בשבילי\".");
 
   const key = await geminiKey(env);
-  if (!key && !deps.llm) return error(503, "no_key", "מפתח Gemini עוד לא הוגדר");
+  if (!key && !deps.llm) return error(503, "not_prepared", "הניתוח הזה לא הוכן מראש. מוכנים מראש: כל מישור שמוצע לידיעה, ו\"בחר בשבילי\".");
 
   // הגבלת קצב ותקרה יומית: נספרים רק ניתוחים חדשים (cache miss)
   const now = deps.now();

@@ -27,6 +27,8 @@ npm workspaces: `shared/` (zod schema, לקוח Gemini REST), `pipeline/` (צי�
 
 ## ריצה יומית של החדשות
 משימה מתוזמנת של Claude מריצה כל בוקר את `scripts/daily-cloud.sh`: הצינור עם המפתח שה-proxy מזריק, פרסום ל-KV של ה-Worker (`scripts/publish-kv.mjs`, מפתחות `pub:`), ו-commit של הארכיון ל-main. ה-cron ב-GitHub כבוי.
+אחרי הפרסום: `worker/scripts/pregen.ts` מכין מראש ניתוחים (כל מישור מוצע + auto) ושומר ב-KV. ניתוח שב-cache מוגש ב-`/analyze` גם בלי טוקן; ניתוח חדש דורש טוקן ומפתח ב-Worker.
+מגבלות ידועות: ה-push מהמשימה המתוזמנת נדחה (403) כי ה-repo לא מוגדר כמקור שלה; ורשת הסביבה מאפשרת רק את האתרים הישראליים (מקורות בינלאומיים ו-Google News נכשלים). שתיהן דורשות אישור של המשתמש בהגדרות, לא לעקוף.
 
 ## אפליקציית התרגילים (`public/drills/`)
 פרויקט נפרד באותו repo: PWA סטטי לשרטוט תרגילי כדורסל. JavaScript רגיל (ES modules) בלי build ובלי תלויות, בלי AI ובלי שרת.

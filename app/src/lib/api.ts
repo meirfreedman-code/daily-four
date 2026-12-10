@@ -69,13 +69,13 @@ export function cachedAnalysis(storyId: string, lensIds: string[], depth: "norma
 export async function analyze(storyId: string, lensIds: string[], depth: "normal" | "deep"): Promise<Analysis> {
   const local = cachedAnalysis(storyId, lensIds, depth);
   if (local) return local;
+  // ניתוחים מוכנים מראש מוגשים גם בלי טוקן. טוקן (אם יש) מאפשר גם ניתוחים חדשים.
   const token = getSettings().token;
-  if (!token) throw new ApiError("האפליקציה עוד לא מחוברת לשרת. בהגדרות ← \"טוקן אישי\" יש הסבר איך לחבר.", "no_token", false);
   let r: Response;
   try {
     r = await fetch(`${WORKER_URL}/analyze`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json" },
       body: JSON.stringify({ storyId, lensIds, depth }),
     });
   } catch {
@@ -85,7 +85,7 @@ export async function analyze(storyId: string, lensIds: string[], depth: "normal
   if (!r.ok || !body || body.error) {
     const code = body?.error?.code ?? `http_${r.status}`;
     const msg = body?.error?.message ?? "הניתוח נכשל.";
-    throw new ApiError(msg, code, code !== "unauthorized" && code !== "unknown_lens" && code !== "story_not_found");
+    throw new ApiError(msg, code, !["unauthorized", "unknown_lens", "story_not_found", "not_prepared"].includes(code));
   }
   store.set(analysisKey(storyId, body.lensIds, depth), JSON.stringify(body));
   if (lensIds.join() !== body.lensIds.join()) store.set(analysisKey(storyId, lensIds, depth), JSON.stringify(body));

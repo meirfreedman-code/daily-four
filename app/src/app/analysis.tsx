@@ -5,6 +5,7 @@ import { Markdown } from "@/components/Markdown";
 import { Button, Loading, Notice, Rule, Screen, T } from "@/components/ui";
 import { analyze, ApiError, cachedAnalysis, findStoryLocal } from "@/lib/api";
 import { AI_LABEL } from "@/lib/config";
+import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import type { Analysis } from "@/lib/types";
 
@@ -14,6 +15,7 @@ export default function AnalysisScreen() {
   const { storyId, lenses } = useLocalSearchParams<{ storyId: string; lenses: string }>();
   const lensIds = (lenses ?? "auto").split(",").filter(Boolean);
   const { c } = useTheme();
+  const { token } = useSettings();
   const story = findStoryLocal(storyId);
   const [normal, setNormal] = useState<Part>(() => {
     const hit = cachedAnalysis(storyId, lensIds, "normal");
@@ -69,7 +71,8 @@ export default function AnalysisScreen() {
       {normal.data && (
         <View style={{ marginTop: 12 }}>
           <Rule />
-          {deep.status === "idle" && <Button kind="ghost" label="העמק" testID="deepen" onPress={() => run("deep", normal.data!.lensIds)} />}
+          {deep.status === "idle" && token && <Button kind="ghost" label="העמק" testID="deepen" onPress={() => run("deep", normal.data!.lensIds)} />}
+          {deep.status === "idle" && !token && <T size={13} color={c.muted}>"העמק" נוצר לפי בקשה ודורש חיבור לשרת (הגדרות ← טוקן אישי).</T>}
           {deep.status === "loading" && <Loading label="מעמיק… עד דקה." />}
           {deep.status === "error" && errorBox(deep, () => run("deep", normal.data!.lensIds))}
           {deep.data && (

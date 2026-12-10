@@ -62,13 +62,14 @@ export default function StoryScreen() {
       ))}
 
       <T font="bodyBold" size={15} style={{ marginTop: 14 }}>ניתוח משולב</T>
+      {!settings.token && <T size={13} color={c.muted}>ניתוח משולב נוצר לפי בקשה, ולכן דורש חיבור לשרת (הגדרות ← טוקן אישי). המישורים שלמעלה ו"בחר בשבילי" מוכנים מראש.</T>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 8 }}>
         {(lenses.length ? lenses : story.lensSuggestions.map((s) => ({ id: s.lensId, name: lensName(s.lensId) }))).map((l) => (
           <Chip key={l.id} label={l.name} selected={selected.includes(l.id)} onPress={() => toggle(l.id)} testID={`chip-${l.id}`} />
         ))}
       </View>
       <Button label={selected.length > 1 ? `נתח ב-${selected.length} מישורים יחד` : "סמן לפחות שני מישורים"} disabled={selected.length < 2} onPress={() => open(selected)} />
-      <Button kind="ghost" label="בחר בשבילי" testID="pick-for-me" onPress={() => open(pickForMe(story, settings.preferredLenses, lenses))} />
+      <Button kind="ghost" label="בחר בשבילי" testID="pick-for-me" onPress={() => open(pickForMe(story, settings.preferredLenses, lenses, !!settings.token))} />
 
       <Rule />
       <T font="headline" size={20}>מקורות</T>

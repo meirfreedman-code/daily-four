@@ -32,6 +32,7 @@ const story = {
 
 describe("בחר בשבילי", () => {
   it("בלי העדפות: השרת בוחר", () => expect(pickForMe(story, [], lenses)).toEqual(["auto"]));
+  it("בלי חיבור: תמיד auto (מוכן מראש)", () => expect(pickForMe(story, ["political-economy", "longue-duree"], lenses, false)).toEqual(["auto"]));
   it("העדפה שלא מוצעת לידיעה: השרת בוחר", () => expect(pickForMe(story, ["ir-theory"], lenses)).toEqual(["auto"]));
   it("מרכזי ועמוק מועדפים", () => expect(pickForMe(story, ["political-economy", "longue-duree"], lenses)).toEqual(["political-economy", "longue-duree"]));
   it("רק מרכזי מועדף: משלים בעמוק מההצעות", () => expect(pickForMe(story, ["political-economy"], lenses)).toEqual(["political-economy", "longue-duree"]));
